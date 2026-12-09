@@ -11,9 +11,9 @@ Este proyecto es una base didáctica para un complemento de Revit 2023. Está co
 | `_002_PanelWPF_1` | Vista WPF 1 y comando de cinta que la muestra u oculta. |
 | `_003_PanelWPF_2` | Vista WPF 2 y comando de cinta que la muestra u oculta. |
 | `_004_ExternalEvents` | Tipos de solicitud y receptor que ejecuta operaciones dentro del contexto de Revit. |
-| `_005_Acciones_Revit` | Operaciones del modelo; por ahora contiene una consulta de categorías con instancias. |
+| `_005_Acciones_Revit` | Operaciones del modelo y el comando de prueba que se puede ejecutar desde Herramientas externas. |
 
-`App.cs` coordina el inicio y el apagado. `CintaDeOpciones_Revit.addin` le indica a Revit qué clase de aplicación cargar. El `.csproj` enumera explícitamente los archivos porque este es un proyecto clásico de Visual Studio.
+`App.cs` coordina el inicio y el apagado. `CintaDeOpciones_Revit.addin` registra tanto la aplicación como el comando externo de prueba. El `.csproj` enumera explícitamente los archivos porque este es un proyecto clásico de Visual Studio.
 
 ## Cómo inicia y termina
 
@@ -84,6 +84,8 @@ Autodesk explica este patrón en [External Events](https://help.autodesk.com/clo
 5. Si modifica el documento, usa una `Transaction`; si solo lee, no abras una.
 
 El control WPF se ocupa de la presentación. `RequestHandler` coordina el paso hacia Revit. La acción realiza el trabajo del modelo. Mantener esas responsabilidades separadas hace más fácil probar, explicar y ampliar cada parte.
+
+`ActivacionFuncionesExternas` es el punto de entrada `IExternalCommand`: su método `Execute` llama a `FuncionesBasicas.Funcion1()` y devuelve `Result.Succeeded`. `FuncionesBasicas` contiene las implementaciones de las acciones. El manifiesto `.addin` registra la clase activadora para que Revit pueda cargarla como comando externo.
 
 ## Eventos de Revit
 

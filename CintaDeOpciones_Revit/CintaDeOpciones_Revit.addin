@@ -1,5 +1,14 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <RevitAddIns>
+  <AddIn Type="Command">
+    <Text>Activacion de funciones externas</Text>
+    <Description>Activa las funciones básicas del complemento.</Description>
+    <Assembly>CintaDeOpciones_Revit.dll</Assembly>
+    <FullClassName>CintaDeOpciones_Revit._005_Acciones_Revit.ActivacionFuncionesExternas</FullClassName>
+    <ClientId>f6a53b65-1d79-4a40-b61b-78453eb8fba1</ClientId>
+    <VendorId>com.typepad.thebuildingcoder</VendorId>
+    <VendorDescription>The Building Coder, http://thebuildingcoder.typepad.com</VendorDescription>
+  </AddIn>
   <AddIn Type="Application">
     <Name>Application CintaDeOpciones_Revit</Name>
     <Assembly>CintaDeOpciones_Revit.dll</Assembly>
