@@ -1,0 +1,105 @@
+# Complemento de Revit: cinta y paneles WPF
+
+Este proyecto es una base didáctica para un complemento de Revit 2023. Está compilado como biblioteca .NET Framework 4.8 y muestra una pestaña de cinta con comandos que abren dos paneles WPF acoplables.
+
+## Estructura
+
+| Carpeta | Responsabilidad |
+| --- | --- |
+| `_000_Cinta_De_Opciones` | Construcción de la pestaña, paneles y botones de la cinta. Carga iconos incrustados en la DLL. |
+| `_001_Paneles_WPF_Acoplables` | GUID estables usados para identificar los paneles acoplables. |
+| `_002_PanelWPF_1` | Vista WPF 1 y comando de cinta que la muestra u oculta. |
+| `_003_PanelWPF_2` | Vista WPF 2 y comando de cinta que la muestra u oculta. |
+| `_004_ExternalEvents` | Tipos de solicitud y receptor que ejecuta operaciones dentro del contexto de Revit. |
+| `_005_Acciones_Revit` | Operaciones del modelo; por ahora contiene una consulta de categorías con instancias. |
+
+`App.cs` coordina el inicio y el apagado. `CintaDeOpciones_Revit.addin` le indica a Revit qué clase de aplicación cargar. El `.csproj` enumera explícitamente los archivos porque este es un proyecto clásico de Visual Studio.
+
+## Cómo inicia y termina
+
+Al cargar el complemento, Revit llama `App.OnStartup`:
+
+1. Crea un `RequestHandler` y un `ExternalEvent`.
+2. Conecta ambos y crea una instancia de cada vista WPF.
+3. Registra las dos vistas como paneles acoplables.
+4. Construye la pestaña y sus botones de cinta.
+
+Al cerrar Revit, `App.OnShutdown` libera el `ExternalEvent` y limpia las referencias estáticas. El registro visual de los paneles pertenece a Revit durante esa sesión; el complemento no necesita intentar eliminarlos manualmente.
+
+## Qué significa registrar un panel
+
+`UIControlledApplication.RegisterDockablePane(...)` es el método de la API de Revit que registra un panel. Recibe tres datos:
+
+- Un `DockablePaneId`, construido desde un GUID único y estable.
+- El título que Revit muestra en la pestaña del panel.
+- Un objeto que implementa `IDockablePaneProvider`.
+
+En este proyecto, el método auxiliar privado `App.RegisterPane` centraliza esa llamada. No crea ni muestra el panel por sí mismo. Así se distingue claramente del método de API `UIControlledApplication.RegisterDockablePane`.
+
+Revit llama después a `SetupDockablePane(DockablePaneProviderData)` del proveedor. Allí la vista asigna el control WPF en `FrameworkElement` y define la ubicación inicial. Este método configura el panel; no lo registra.
+
+Para mostrar u ocultar un panel, los comandos de cinta llaman `UIApplication.GetDockablePane(id)` y luego `Show()` o `Hide()`. El GUID usado aquí debe ser el mismo que se registró al iniciar. Por eso ambos GUID están centralizados en `DockablePaneIds.cs`.
+
+La API de Revit describe este ciclo en [Dockable Dialog Panes](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API/files/Revit_API_Developers_Guide/Advanced_Topics/Revit_API_Revit_API_Developers_Guide_Advanced_Topics_Dockable_Dialog_Panes_html.html) y en la referencia de [`RegisterDockablePane`](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm).
+
+## Cómo funciona Request y RequestHandler
+
+Un control WPF no debe consultar ni modificar directamente el modelo de Revit. El clic del usuario sucede en el hilo de la interfaz, fuera del contexto normal de ejecución de la API. Para cruzar esa frontera se usa el mecanismo de eventos externos de Revit:
+
+```mermaid
+sequenceDiagram
+    actor Usuario
+    participant WPF as Botón WPF
+    participant Handler as RequestHandler
+    participant Event as ExternalEvent
+    participant Revit as API de Revit
+    participant Action as Acción del modelo
+    Usuario->>WPF: Hace clic
+    WPF->>Handler: Enqueue(RequestId)
+    Handler->>Handler: Guarda la solicitud en una cola
+    Handler->>Event: Raise()
+    Event-->>Revit: Revit acepta la solicitud cuando puede procesarla
+    Revit->>Handler: Execute(UIApplication)
+    Handler->>Handler: Extrae y despacha las solicitudes
+    Handler->>Action: Ejecuta la operación con Document
+    Action-->>Usuario: Devuelve el resultado (en esta demo, TaskDialog)
+```
+
+- `RequestId` enumera las operaciones que pueden solicitar los paneles. Es el mensaje “qué hay que hacer”, no el código que lo hace.
+- `RequestHandler.Enqueue` guarda cada solicitud y llama `ExternalEvent.Raise()`.
+- `ExternalEvent` es el aviso a Revit para que ejecute el handler cuando la API esté disponible.
+- Revit invoca `RequestHandler.Execute(UIApplication)`. Ese método obtiene el documento activo y delega el trabajo.
+- `ConsultaCategorias` contiene la consulta del modelo. No depende de controles WPF ni decide cuándo se ejecuta.
+
+La cola evita que una solicitud nueva sobrescriba una anterior si el usuario hace varios clics antes de que Revit procese el evento. El handler procesa la cola en orden. Revit puede responder que un evento ya está pendiente; esa ejecución encontrará también las solicitudes que se hayan agregado a la cola.
+
+Autodesk explica este patrón en [External Events](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API/files/Revit_API_Developers_Guide/Advanced_Topics/Revit_API_Revit_API_Developers_Guide_Advanced_Topics_External_Events_html.html). En este ejemplo las operaciones solo leen datos. Cuando agregues una operación que cambie el modelo, coloca los cambios dentro de una `Transaction` creada y cerrada en `RequestHandler.Execute` (o en un método llamado desde allí).
+
+## Cómo agregar una operación a un panel
+
+1. Agrega un valor descriptivo a `RequestId`.
+2. En el evento `Click` del XAML, llama `_requestHandler.Enqueue(RequestId.TuNuevaOperacion)`.
+3. Añade un `case` en `RequestHandler.ExecuteRequest`.
+4. Mantén la operación concreta en una clase de acción bajo `_005_Acciones_Revit` o una carpeta funcional nueva.
+5. Si modifica el documento, usa una `Transaction`; si solo lee, no abras una.
+
+El control WPF se ocupa de la presentación. `RequestHandler` coordina el paso hacia Revit. La acción realiza el trabajo del modelo. Mantener esas responsabilidades separadas hace más fácil probar, explicar y ampliar cada parte.
+
+## Eventos de Revit
+
+Se quitó la suscripción anterior a `DocumentChanged`: estaba dentro de `ViewActivated`, así que podía agregarse repetidamente, y cada cambio del documento disparaba cuadros de diálogo y solicitudes de actualización aunque los paneles no mostraran todavía una lista de categorías. Cuando una función real necesite reaccionar a cambios, suscribe el evento una sola vez durante `OnStartup`, guarda el mismo delegado y quítalo en `OnShutdown`.
+
+`DocumentChanged` es un evento de solo lectura. Es apropiado para observar cambios; no para modificar el documento dentro del callback. Para cambios disparados automáticamente por modificaciones del modelo, revisa el framework `IUpdater`; para botones WPF, usa `ExternalEvent`.
+
+## Construcción e instalación
+
+El proyecto referencia las DLL de Revit desde `$(ProgramW6432)\Autodesk\Revit 2023`. En Visual Studio, compila la solución con la configuración `Debug` o `Release`. El post-build copia el `.addin` y la DLL a `$(RevitAddinsPath)` cuando esa carpeta ya existe. Por defecto, esa propiedad apunta a `%AppData%\Autodesk\Revit\Addins\2023`; se puede cambiar desde MSBuild. Para compilar sin copiar el complemento, usa `DeployToRevit=false`.
+
+La acción **Clean** solo limpia archivos de compilación; no borra el complemento instalado. Los iconos se leen desde los recursos incrustados de la DLL, por lo que no dependen de rutas locales de Dropbox.
+
+## Referencias de la API
+
+- [External Events](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API/files/Revit_API_Developers_Guide/Advanced_Topics/Revit_API_Revit_API_Developers_Guide_Advanced_Topics_External_Events_html.html)
+- [Dockable Dialog Panes](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API/files/Revit_API_Developers_Guide/Advanced_Topics/Revit_API_Revit_API_Developers_Guide_Advanced_Topics_Dockable_Dialog_Panes_html.html)
+- [`UIControlledApplication.RegisterDockablePane`](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm)
+- [`ControlledApplication.DocumentChanged`](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/f7acc5b4-a1b4-12ca-802b-0ee78942589e.htm)

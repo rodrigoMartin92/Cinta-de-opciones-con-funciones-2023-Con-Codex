@@ -1,133 +1,104 @@
-
-using Autodesk.Revit.ApplicationServices;
-using Autodesk.Revit.Attributes;
-using Autodesk.Revit.DB;
-using Autodesk.Revit.UI;
-using Autodesk.Revit.UI.Events;
+ï»¿using Autodesk.Revit.UI;
 using System;
-using System.Collections.Generic;
-using System.Windows;
-using System.Runtime.Serialization;
-
-using CintaDeOpciones_Revit._1_Paneles_WPF_Acoplables;
-using CintaDeOpciones_Revit._1_PanelWPF_1;
-using CintaDeOpciones_Revit._2_PanelWPF_2;
-
-// CARPETAS DONDE ESTA INSTALADO EL PLUG IN
-// C:\Users\ASUS\AppData\Roaming\Autodesk\Revit\Addins\2023
-// 
+using CintaDeOpciones_Revit._000_Cinta_De_Opciones;
+using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
+using CintaDeOpciones_Revit._002_PanelWPF_1;
+using CintaDeOpciones_Revit._003_PanelWPF_2;
+using CintaDeOpciones_Revit._004_ExternalEvents;
 
 namespace CintaDeOpciones_Revit
 {
-    internal class App : IExternalApplication
+    /// <summary>
+    /// Punto de entrada del complemento. Revit llama OnStartup al cargarlo y
+    /// OnShutdown al cerrar Revit o descargar el complemento.
+    /// </summary>
+    public class App : IExternalApplication
     {
-        internal static App thisApp = null;
+        private ExternalEvent _externalEvent;
+        private RequestHandler _requestHandler;
+        private PanelUnoView _panelUno;
+        private PanelDosView _panelDos;
 
-        internal UIApplication uiapp = null;
-        internal UIDocument uidoc = null;
-        internal Autodesk.Revit.ApplicationServices.Application app = null;
-        internal Document doc = null;
-
-        internal static WPF_Boton_1_Formulario WPF_Boton_1_Formulario { get; set; }
-        internal static WPF_Boton_2_Formulario WPF_Boton_2_Formulario { get; set; }
-
+        /// <summary>
+        /// Inicializa una sola vez los recursos compartidos, los paneles
+        /// acoplables y la cinta de opciones personalizada.
+        /// </summary>
         public Result OnStartup(UIControlledApplication application)
         {
             try
             {
-                thisApp = this; 
+                // El handler es el cÃ³digo que Revit ejecutarÃ¡ dentro de su API.
+                // ExternalEvent es el puente que permite solicitarlo desde WPF.
+                _requestHandler = new RequestHandler();
+                _externalEvent = ExternalEvent.Create(_requestHandler);
+                _requestHandler.AttachExternalEvent(_externalEvent);
 
-                _0_CintaDeOpciones._0_CintaDeOpciones.CrearCintaDeOpciones(application); //bien 
+                // Cada panel es a la vez su contenido WPF y su proveedor de
+                // configuraciÃ³n para el sistema de acoplamiento de Revit.
+                _panelUno = new PanelUnoView(_requestHandler);
+                _panelDos = new PanelDosView(_requestHandler);
 
-                application.ViewActivated += new EventHandler<ViewActivatedEventArgs>(OnViewActivated); 
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelUno,
+                    DockablePaneIds.PanelUnoTitle,
+                    _panelUno);
 
-                application.ViewActivated += (sender, e) =>
-                {
-                    uiapp = sender as UIApplication;
-                    doc = e.Document;
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelDos,
+                    DockablePaneIds.PanelDosTitle,
+                    _panelDos);
 
-                    // Activa los eventos que permiten acotar automaticamente o re-acotar automaticamente
-                    uiapp.Application.DocumentChanged += new EventHandler<Autodesk.Revit.DB.Events.DocumentChangedEventArgs>(_02_Funciones_Eventos.Funciones_Eventos_1.Eventos_CintaDeOpciones);
-                }; 
+                // La cinta contiene comandos que muestran u ocultan los paneles.
+                RibbonBuilder.CreateRibbon(application);
 
-                RequestHandler handler = new RequestHandler(); 
-                ExternalEvent exEvent = ExternalEvent.Create(handler); 
-
-
-                WPF_Boton_1_Formulario = new WPF_Boton_1_Formulario(exEvent, handler);
-                WPF_Boton_2_Formulario = new WPF_Boton_2_Formulario(exEvent, handler);
-
-                // Configuración del DockablePaneProviderData
-                DockablePaneProviderData data = new DockablePaneProviderData
-                {
-                    FrameworkElement = WPF_Boton_1_Formulario as System.Windows.FrameworkElement,
-
-                    InitialState = new DockablePaneState
-                    {
-                        DockPosition = DockPosition.Tabbed,
-                        TabBehind = DockablePanes.BuiltInDockablePanes.ProjectBrowser
-                    }
-                };
-
-                // Registro de la ventana acoplable
-                RegisterDockableWindow(application, new Guid("{6f6fe7f8-1f07-4189-8692-7064b5020450}"), WPF_Boton_1_Formulario, "Formulario WPF 1");
-                RegisterDockableWindow(application, new Guid("{2eae0d32-b6d3-4dc8-b297-d887a5bbe635}"), WPF_Boton_2_Formulario, "Formulario WPF 2");
-
+                return Result.Succeeded;
             }
             catch (Exception ex)
             {
-                TaskDialog.Show("Error OnStartup", "Error en función OnStartup \n" + ex.Message);
+                DisposeExternalEvent();
+                _panelUno = null;
+                _panelDos = null;
+                _requestHandler = null;
+                TaskDialog.Show("Error al iniciar el complemento", ex.ToString());
                 return Result.Failed;
             }
-
-            return Result.Succeeded;
         }
 
+        /// <summary>
+        /// Libera los recursos que pertenecen al complemento. Revit administra
+        /// el registro y el ciclo de vida visual de los DockablePane.
+        /// </summary>
         public Result OnShutdown(UIControlledApplication application)
         {
-            application.ViewActivated -= OnViewActivated;
-
-            // Desregistrar el evento OnViewActivated
-            application.ViewActivated -= new EventHandler<ViewActivatedEventArgs>(OnViewActivated);
-            if (uiapp != null)
-            {
-                // Desactiva los eventos que permiten acotar automaticamente cuando se cierra Revit
-                uiapp.Application.DocumentChanged -= new EventHandler<Autodesk.Revit.DB.Events.DocumentChangedEventArgs>(_02_Funciones_Eventos.Funciones_Eventos_1.Eventos_CintaDeOpciones);
-            }
+            DisposeExternalEvent();
+            _panelUno = null;
+            _panelDos = null;
+            _requestHandler = null;
             return Result.Succeeded;
         }
 
-        void OnViewActivated(object sender, ViewActivatedEventArgs e)
+        /// <summary>
+        /// Centraliza la llamada a la API UIControlledApplication.RegisterDockablePane.
+        /// </summary>
+        private static void RegisterPane(
+            UIControlledApplication application,
+            Guid guid,
+            string title,
+            IDockablePaneProvider provider)
         {
-            try
-            {
-                // Actualizar las referencias de uiapp y doc
-                // Cada vez que se activa una vista nueva, ¿Se actualizan estos valores?
-                uiapp = sender as UIApplication;
-                doc = e.Document;
-            }
-            catch (Exception ex)
-            {
-                TaskDialog.Show("Error OnViewActivated", "Error en OnViewActivated \n" + ex.Message);
-            }
+            DockablePaneId paneId = new DockablePaneId(guid);
+            application.RegisterDockablePane(paneId, title, provider);
         }
 
-        public void RegisterDockableWindow(UIControlledApplication application, Guid mainPageGuid, IDockablePaneProvider PaneProvider, string Nombre)
+        private void DisposeExternalEvent()
         {
-
-            try
+            if (_externalEvent != null)
             {
-                // Crear y registrar el DockablePaneId
-                DockablePaneId sm_UserDockablePaneId = new DockablePaneId(mainPageGuid);
-                application.RegisterDockablePane(sm_UserDockablePaneId, Nombre, PaneProvider);
-            }
-            catch (Exception ex)
-            {
-                TaskDialog.Show("Error RegisterDockableWindow", "Error en RegisterDockableWindow \n" + ex.Message);
+                _externalEvent.Dispose();
+                _externalEvent = null;
             }
         }
-
     }
-
 }
-
