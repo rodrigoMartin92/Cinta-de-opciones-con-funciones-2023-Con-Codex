@@ -85,7 +85,7 @@ Autodesk explica este patrón en [External Events](https://help.autodesk.com/clo
 
 El control WPF se ocupa de la presentación. `RequestHandler` coordina el paso hacia Revit. La acción realiza el trabajo del modelo. Mantener esas responsabilidades separadas hace más fácil probar, explicar y ampliar cada parte.
 
-`ActivacionFuncionesExternas` es el punto de entrada `IExternalCommand`: su método `Execute` llama a `FuncionesBasicas.Funcion1()` y devuelve `Result.Succeeded`. `FuncionesBasicas` contiene las implementaciones de las acciones. El manifiesto `.addin` registra la clase activadora para que Revit pueda cargarla como comando externo.
+`ActivacionFuncionesExternas` es el punto de entrada `IExternalCommand`: su método `Execute` llama a `FuncionesBasicas.MostrarElementosCortables(...)` y devuelve `Result.Succeeded`. `FuncionesBasicas` contiene las implementaciones de las acciones. El manifiesto `.addin` registra la clase activadora para que Revit pueda cargarla como comando externo.
 
 ## Eventos de Revit
 

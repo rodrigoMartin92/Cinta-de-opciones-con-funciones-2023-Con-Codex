@@ -19,7 +19,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         {
             try
             {
-                FuncionesBasicas.Funcion1();
+                FuncionesBasicas.MostrarElementosCortables(commandData.Application);
                 return Result.Succeeded;
             }
             catch (Exception ex)
