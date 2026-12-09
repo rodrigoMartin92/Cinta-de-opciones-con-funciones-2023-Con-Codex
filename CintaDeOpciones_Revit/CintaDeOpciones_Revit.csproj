@@ -73,6 +73,7 @@
     <Compile Include="_003_PanelWPF_2\PanelDosView.xaml.cs">
       <DependentUpon>PanelDosView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="_005_Acciones_Revit\Funciones_Basicas_de_Prueba.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="CintaDeOpciones_Revit.addin" />
