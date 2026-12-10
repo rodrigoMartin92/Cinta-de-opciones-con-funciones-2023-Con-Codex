@@ -45,17 +45,32 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             {
                 OpcionTipoEstructural columnaAnterior = TipoColumnaComboBox.SelectedItem as OpcionTipoEstructural;
                 OpcionTipoEstructural vigaAnterior = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
+                OpcionTipoEstructural sueloAnterior = TipoSueloComboBox.SelectedItem as OpcionTipoEstructural;
+                OpcionTipoEstructural cimientoAnterior = TipoCimientoComboBox.SelectedItem as OpcionTipoEstructural;
 
                 TipoColumnaComboBox.ItemsSource = configuracion.TiposColumnas;
                 TipoVigaComboBox.ItemsSource = configuracion.TiposVigas;
+                TipoSueloComboBox.ItemsSource = configuracion.TiposSuelos;
+                TipoCimientoComboBox.ItemsSource = configuracion.TiposCimientos;
 
                 TipoColumnaComboBox.SelectedItem = BuscarTipo(configuracion.TiposColumnas, columnaAnterior)
                     ?? (configuracion.TiposColumnas.Count > 0 ? configuracion.TiposColumnas[0] : null);
                 TipoVigaComboBox.SelectedItem = BuscarTipo(configuracion.TiposVigas, vigaAnterior)
                     ?? (configuracion.TiposVigas.Count > 0 ? configuracion.TiposVigas[0] : null);
+                TipoSueloComboBox.SelectedItem = BuscarTipo(configuracion.TiposSuelos, sueloAnterior)
+                    ?? (configuracion.TiposSuelos.Count > 0 ? configuracion.TiposSuelos[0] : null);
+                TipoCimientoComboBox.SelectedItem = BuscarTipo(configuracion.TiposCimientos, cimientoAnterior)
+                    ?? (configuracion.TiposCimientos.Count > 0 ? configuracion.TiposCimientos[0] : null);
 
-                if (configuracion.TiposColumnas.Count == 0 || configuracion.TiposVigas.Count == 0)
-                    TaskDialog.Show("Sistema estructural", "Carga al proyecto al menos un tipo de columna y un tipo de viga.");
+                if (configuracion.TiposColumnas.Count == 0
+                    || configuracion.TiposVigas.Count == 0
+                    || configuracion.TiposSuelos.Count == 0
+                    || configuracion.TiposCimientos.Count == 0)
+                {
+                    TaskDialog.Show(
+                        "Sistema estructural",
+                        "Carga al proyecto tipos de columnas, vigas, suelos y cimientos para habilitar la creación completa.");
+                }
             })));
         }
 
@@ -197,6 +212,9 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             IList<double> alturasPisosMm;
             OpcionTipoEstructural tipoColumna = TipoColumnaComboBox.SelectedItem as OpcionTipoEstructural;
             OpcionTipoEstructural tipoViga = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
+            OpcionTipoEstructural tipoSuelo = TipoSueloComboBox.SelectedItem as OpcionTipoEstructural;
+            OpcionTipoEstructural tipoCimiento = TipoCimientoComboBox.SelectedItem as OpcionTipoEstructural;
+            double descensoCimientoMm;
 
             if (!TryParseSpacingList(AlturasPisosTextBox.Text, out alturasPisosMm)
                 || alturasPisosMm.Count > 50)
@@ -207,14 +225,27 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                 return;
             }
 
-            if (tipoColumna == null || tipoViga == null)
+            if (!TryParsePositiveDouble(DescensoCimientoTextBox.Text, out descensoCimientoMm))
             {
-                TaskDialog.Show("Sistema estructural", "Actualiza la lista y selecciona un tipo de columna y un tipo de viga.");
+                TaskDialog.Show("Sistema estructural", "Ingresa una distancia positiva para bajar los cimientos, en milímetros.");
+                return;
+            }
+
+            if (tipoColumna == null || tipoViga == null || tipoSuelo == null || tipoCimiento == null)
+            {
+                TaskDialog.Show(
+                    "Sistema estructural",
+                    "Actualiza la lista y selecciona tipos de columna, viga, suelo y cimiento.");
                 return;
             }
 
             _requestHandler.EnqueueStructuralSystem(
-                alturasPisosMm, tipoColumna.UniqueId, tipoViga.UniqueId);
+                alturasPisosMm,
+                tipoColumna.UniqueId,
+                tipoViga.UniqueId,
+                tipoSuelo.UniqueId,
+                tipoCimiento.UniqueId,
+                descensoCimientoMm);
         }
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {

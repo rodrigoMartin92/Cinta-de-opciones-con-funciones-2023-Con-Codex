@@ -78,9 +78,9 @@
                     MinHeight="40" Margin="0,0,0,14" Padding="6,3"
                     Click="CrearRejillaModular_Click" />
             <TextBlock Text="Sistema estructural multinivel" FontWeight="Bold" Margin="0,0,0,6" />
-            <TextBlock Text="Escribe una altura por piso en milímetros, separadas por coma, punto y coma o salto de línea. Se acumulan en el orden indicado; por ejemplo, 4000; 3500; 4200 crea niveles en 0, 4000, 7500 y 11700 mm. Las columnas conectan niveles consecutivos y las vigas se crean en todos los niveles."
+            <TextBlock Text="Escribe una altura por piso en milímetros, separadas por coma, punto y coma o salto de línea. Se acumulan en el orden indicado; por ejemplo, 4000; 3500; 4200 crea niveles en 0, 4000, 7500 y 11700 mm. Las columnas conectan niveles consecutivos, las vigas y suelos se crean en todos los niveles, incluido el 0, y se añade una columna de apoyo y un cimiento bajo cada columna de base."
                        TextWrapping="Wrap" Margin="0,0,0,8" />
-            <Button Content="Actualizar tipos estructurales cargados"
+            <Button Content="Actualizar tipos de columna, viga, suelo y cimiento"
                     MinHeight="30" Margin="0,0,0,8"
                     Click="ActualizarConfiguracion_Click" />
             <TextBlock Text="Alturas entre niveles (mm)" />
@@ -91,6 +91,12 @@
             <ComboBox x:Name="TipoColumnaComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de viga" />
             <ComboBox x:Name="TipoVigaComboBox" Margin="0,2,0,8" />
+            <TextBlock Text="Tipo de suelo (uno por nivel, incluido el 0)" TextWrapping="Wrap" />
+            <ComboBox x:Name="TipoSueloComboBox" Margin="0,2,0,8" />
+            <TextBlock Text="Tipo de cimiento (uno bajo cada columna inferior)" />
+            <ComboBox x:Name="TipoCimientoComboBox" Margin="0,2,0,8" />
+            <TextBlock Text="Descenso del punto de inserción del cimiento desde el nivel base (mm)" TextWrapping="Wrap" />
+            <TextBox x:Name="DescensoCimientoTextBox" Text="1000" Margin="0,2,0,8" />
             <Button Content="Crear sistema estructural de varios pisos"
                     MinHeight="44" Margin="0,0,0,14" Padding="6,3"
                     Click="CrearSistemaEstructural_Click" />

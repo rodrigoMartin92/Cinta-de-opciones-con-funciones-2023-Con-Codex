@@ -7,6 +7,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
     {
         internal IList<OpcionTipoEstructural> TiposColumnas { get; set; }
         internal IList<OpcionTipoEstructural> TiposVigas { get; set; }
+        internal IList<OpcionTipoEstructural> TiposSuelos { get; set; }
+        internal IList<OpcionTipoEstructural> TiposCimientos { get; set; }
     }
 
     /// <summary>Identificador estable y texto visible de un FamilySymbol cargado.</summary>

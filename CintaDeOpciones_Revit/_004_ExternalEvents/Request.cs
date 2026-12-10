@@ -33,6 +33,9 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         internal IList<double> AlturasPisosMm { get; private set; }
         internal string TipoColumnaUniqueId { get; private set; }
         internal string TipoVigaUniqueId { get; private set; }
+        internal string TipoSueloUniqueId { get; private set; }
+        internal string TipoCimientoUniqueId { get; private set; }
+        internal double DescensoCimientoMm { get; private set; }
         internal Action<ConfiguracionSistemaEstructural> CallbackConfiguracion { get; private set; }
 
         internal PendingRequest(RequestId id)
@@ -57,7 +60,10 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         internal PendingRequest(
             IList<double> alturasPisosMm,
             string tipoColumnaUniqueId,
-            string tipoVigaUniqueId)
+            string tipoVigaUniqueId,
+            string tipoSueloUniqueId,
+            string tipoCimientoUniqueId,
+            double descensoCimientoMm)
         {
             if (alturasPisosMm == null)
                 throw new ArgumentNullException("alturasPisosMm");
@@ -67,6 +73,9 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             AlturasPisosMm = new List<double>(alturasPisosMm);
             TipoColumnaUniqueId = tipoColumnaUniqueId;
             TipoVigaUniqueId = tipoVigaUniqueId;
+            TipoSueloUniqueId = tipoSueloUniqueId;
+            TipoCimientoUniqueId = tipoCimientoUniqueId;
+            DescensoCimientoMm = descensoCimientoMm;
         }
 
         internal PendingRequest(Action<ConfiguracionSistemaEstructural> callbackConfiguracion)
