@@ -39,19 +39,23 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             {
                 callback(new ConfiguracionSistemaEstructural
                 {
+                    Niveles = new List<OpcionTipoEstructural>(),
                     TiposColumnas = new List<OpcionTipoEstructural>(),
                     TiposVigas = new List<OpcionTipoEstructural>(),
                     TiposSuelos = new List<OpcionTipoEstructural>(),
-                    TiposCimientos = new List<OpcionTipoEstructural>()
+                    TiposCimientos = new List<OpcionTipoEstructural>(),
+                    TiposMuros = new List<OpcionTipoEstructural>()
                 });
                 return;
             }
             callback(new ConfiguracionSistemaEstructural
             {
+                Niveles = GetLevelOptions(document),
                 TiposColumnas = GetTypeOptions(document, BuiltInCategory.OST_StructuralColumns),
                 TiposVigas = GetTypeOptions(document, BuiltInCategory.OST_StructuralFraming),
                 TiposSuelos = GetFloorTypeOptions(document),
-                TiposCimientos = GetTypeOptions(document, BuiltInCategory.OST_StructuralFoundation)
+                TiposCimientos = GetTypeOptions(document, BuiltInCategory.OST_StructuralFoundation),
+                TiposMuros = GetWallTypeOptions(document)
             });
         }
 
@@ -89,18 +93,25 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 || request.AlturasPisosMm.Any(height => height <= 0
                     || Double.IsNaN(height)
                     || Double.IsInfinity(height))
-                || request.DescensoCimientoMm <= 0
-                || Double.IsNaN(request.DescensoCimientoMm)
-                || Double.IsInfinity(request.DescensoCimientoMm))
+                || (request.CrearCimientos && (request.DescensoCimientoMm <= 0
+                    || Double.IsNaN(request.DescensoCimientoMm)
+                    || Double.IsInfinity(request.DescensoCimientoMm))))
             {
                 TaskDialog.Show(
                     "Sistema estructural",
-                    "Ingresa entre 1 y " + MaximoPisos + " alturas positivas y un descenso de cimiento mayor que cero.");
+                    "Ingresa entre 1 y " + MaximoPisos + " alturas positivas y, si creas cimientos, un descenso mayor que cero.");
                 return;
             }
 
-            // Calcula cotas absolutas acumuladas desde el nivel base (0 mm).
-            // La secuencia se conserva tal como la ingresó el usuario.
+            Level baseLevel = document.GetElement(request.NivelBaseUniqueId) as Level;
+            if (baseLevel == null)
+            {
+                TaskDialog.Show("Sistema estructural", "El nivel inicial ya no existe. Actualiza la lista y vuelve a elegirlo.");
+                return;
+            }
+
+            // Acumula los incrementos verticales; el nivel escogido actúa como
+            // origen y su elevación existente se conserva.
             List<double> cumulativeElevationsMm = new List<double> { 0.0 };
             double totalHeightMm = 0.0;
             foreach (double floorHeightMm in request.AlturasPisosMm)
@@ -113,15 +124,26 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 }
                 cumulativeElevationsMm.Add(totalHeightMm);
             }
+            double baseElevationMm = UnitUtils.ConvertFromInternalUnits(
+                baseLevel.Elevation, UnitTypeId.Millimeters);
+            double finalElevationMm = baseElevationMm + totalHeightMm;
+            if (Double.IsInfinity(finalElevationMm))
+            {
+                TaskDialog.Show("Sistema estructural", "La cota final supera el rango numérico permitido.");
+                return;
+            }
 
             FamilySymbol columnType = ResolveType(
                 document, request.TipoColumnaUniqueId, BuiltInCategory.OST_StructuralColumns);
             FamilySymbol beamType = ResolveType(
                 document, request.TipoVigaUniqueId, BuiltInCategory.OST_StructuralFraming);
             FloorType floorType = ResolveFloorType(document, request.TipoSueloUniqueId);
-            FamilySymbol foundationType = ResolveType(
-                document, request.TipoCimientoUniqueId, BuiltInCategory.OST_StructuralFoundation);
-            if (columnType == null || beamType == null || floorType == null || foundationType == null)
+            FamilySymbol foundationType = request.CrearCimientos
+                ? ResolveType(document, request.TipoCimientoUniqueId, BuiltInCategory.OST_StructuralFoundation)
+                : null;
+            WallType wallType = ResolveWallType(document, request.TipoMuroUniqueId);
+            if (columnType == null || beamType == null || floorType == null
+                || (request.CrearCimientos && foundationType == null) || wallType == null)
             {
                 TaskDialog.Show(
                     "Sistema estructural",
@@ -183,35 +205,52 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 + horizontalGridPositions.Count * (verticalGridPositions.Count - 1);
             int floorCount = request.AlturasPisosMm.Count;
             int totalColumnCount = columnCount * floorCount;
-            int supportColumnCount = columnCount;
+            int supportColumnCount = request.CrearCimientos ? columnCount : 0;
             int totalBeamCount = beamsPerLevel * (floorCount + 1);
-            int footingCount = columnCount;
+            int totalWallCount = floorCount * 4;
+            int footingCount = request.CrearCimientos ? columnCount : 0;
+            int floorsPerLevel = (verticalGridPositions.Count - 1) * (horizontalGridPositions.Count - 1);
+            int levelsWithFloor = floorCount + (request.CrearSueloNivelBase ? 1 : 0);
+            int totalFloorCount = floorsPerLevel * levelsWithFloor;
+            string foundationSummary = request.CrearCimientos
+                ? footingCount + ", descenso " + request.DescensoCimientoMm.ToString("0.###", CultureInfo.CurrentCulture) + " mm"
+                : "No se crearán cimientos";
+            string baseFloorSummary = request.CrearSueloNivelBase
+                ? "incluye el nivel inicial"
+                : "omite el nivel inicial";
+            string foundationTypeSummary = request.CrearCimientos
+                ? foundationType.FamilyName + " - " + foundationType.Name
+                : "No se usará";
             string floorHeightsSummary = String.Join(
                 ", ", request.AlturasPisosMm.Select(height => height.ToString("0.###", CultureInfo.CurrentCulture)));
             TaskDialog confirmation = new TaskDialog("Crear sistema estructural");
             confirmation.MainInstruction = String.Format(
-                "Se crearán columnas y vigas usando {0} rejillas seleccionadas.", selectedGrids.Count);
+                "Se crearán elementos estructurales usando {0} rejillas seleccionadas.", selectedGrids.Count);
             confirmation.MainContent = String.Format(
-                "Alturas por piso (mm): {1}{0}Pisos: {2}; niveles nuevos: {3}, desde 0 hasta {4} mm.{0}Columnas entre niveles: {5}{0}Columnas de apoyo a cimientos: {6}{0}Vigas: {7} ({8} por nivel).{0}Suelos: {9} (uno en cada nivel, incluido el 0).{0}Cimientos: {10}, con descenso de {11} mm desde el nivel base.{0}Tipo de columna: {12} - {13}{0}Tipo de viga: {14} - {15}{0}Tipo de suelo: {16}{0}Tipo de cimiento: {17} - {18}{0}{0}Se usarán los mismos tipos estructurales en todos los pisos.",
+                "Nivel inicial: {1} ({2} mm).{0}Alturas por piso (mm): {3}{0}Pisos: {4}; niveles nuevos: {5}; cota final: {6} mm.{0}Columnas entre niveles: {7}{0}Columnas de apoyo a cimientos: {8}{0}Vigas: {9} ({10} por nivel).{0}Suelos modulares: {11} ({12} por nivel; {13}).{0}Muros perimetrales: {14} (4 por piso).{0}Cimientos: {15}.{0}Tipo de columna: {16} - {17}{0}Tipo de viga: {18} - {19}{0}Tipo de suelo: {20}{0}Tipo de cimiento: {21}{0}Tipo de muro: {22}{0}{0}Se usarán los mismos tipos estructurales en todos los pisos.",
                 Environment.NewLine,
+                baseLevel.Name,
+                baseElevationMm.ToString("0.###", CultureInfo.CurrentCulture),
                 floorHeightsSummary,
                 floorCount,
-                floorCount + 1,
-                totalHeightMm.ToString("0.###", CultureInfo.CurrentCulture),
+                floorCount,
+                finalElevationMm.ToString("0.###", CultureInfo.CurrentCulture),
                 totalColumnCount,
                 supportColumnCount,
                 totalBeamCount,
                 beamsPerLevel,
-                floorCount + 1,
-                footingCount,
-                request.DescensoCimientoMm.ToString("0.###", CultureInfo.CurrentCulture),
+                totalFloorCount,
+                floorsPerLevel,
+                baseFloorSummary,
+                totalWallCount,
+                foundationSummary,
                 columnType.FamilyName,
                 columnType.Name,
                 beamType.FamilyName,
                 beamType.Name,
                 floorType.Name,
-                foundationType.FamilyName,
-                foundationType.Name);
+                foundationTypeSummary,
+                wallType.Name);
             confirmation.CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No;
             confirmation.DefaultButton = TaskDialogResult.No;
             if (confirmation.Show() != TaskDialogResult.Yes)
@@ -221,6 +260,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             int supportColumnsCreated = 0;
             int beamsCreated = 0;
             int floorsCreated = 0;
+            int wallsCreated = 0;
             int foundationsCreated = 0;
             List<Level> structuralLevels = new List<Level>();
             List<FamilyInstance> baseColumns = new List<FamilyInstance>();
@@ -230,17 +270,20 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 transaction.Start();
                 try
                 {
-                    // Niveles, columnas y vigas pertenecen a la misma transacción.
-                    // Si falla una creación, Revit revierte el sistema completo.
-                    for (int levelIndex = 0; levelIndex <= floorCount; levelIndex++)
+                    // El nivel seleccionado ya existe y funciona como base.
+                    // Solo se crean niveles nuevos por encima de él.
+                    structuralLevels.Add(baseLevel);
+                    for (int levelIndex = 1; levelIndex <= floorCount; levelIndex++)
                     {
-                        double elevationMm = cumulativeElevationsMm[levelIndex];
-                        double elevation = UnitUtils.ConvertToInternalUnits(
-                            elevationMm, UnitTypeId.Millimeters);
+                        double relativeElevationMm = cumulativeElevationsMm[levelIndex];
+                        double elevationMm = baseElevationMm + relativeElevationMm;
+                        double elevation = baseLevel.Elevation + UnitUtils.ConvertToInternalUnits(
+                            relativeElevationMm, UnitTypeId.Millimeters);
                         Level level = Level.Create(document, elevation);
                         string preferredName = String.Format(
                             CultureInfo.CurrentCulture,
-                            "Estructura - Nivel {0} ({1} mm)",
+                            "Estructura - {0} - Piso {1} ({2} mm)",
+                            baseLevel.Name,
                             levelIndex,
                             elevationMm.ToString("0.###", CultureInfo.CurrentCulture));
                         level.Name = GetUniqueLevelName(document, preferredName);
@@ -251,7 +294,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                         columnType.Activate();
                     if (!beamType.IsActive)
                         beamType.Activate();
-                    if (!foundationType.IsActive)
+                    if (request.CrearCimientos && !foundationType.IsActive)
                         foundationType.Activate();
                     document.Regenerate();
 
@@ -291,106 +334,131 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     }
 
                     // La huella se calcula con las caras exteriores de las
-                    // columnas de esquina y se repite también en el nivel base.
+                    // columnas de esquina. Los ejes interiores dividen cada
+                    // contorno en un suelo independiente por módulo.
                     document.Regenerate();
                     ColumnFootprint footprint = GetOuterColumnFootprint(baseColumns);
-                    foreach (Level floorLevel in structuralLevels)
+                    List<double> floorBoundariesX = CreateFloorCellBoundaries(
+                        verticalGridPositions, footprint.MinX, footprint.MaxX);
+                    List<double> floorBoundariesY = CreateFloorCellBoundaries(
+                        horizontalGridPositions, footprint.MinY, footprint.MaxY);
+                    for (int levelIndex = 0; levelIndex < structuralLevels.Count; levelIndex++)
                     {
-                        IList<CurveLoop> profile = CreateFloorProfile(footprint, floorLevel.Elevation);
-                        Floor floor = Floor.Create(
-                            document, profile, floorType.Id, floorLevel.Id, true, null, 0.0);
-                        if (floor == null)
-                            throw new InvalidOperationException("Revit no pudo crear un suelo.");
-                        floorsCreated++;
-                    }
+                        if (levelIndex == 0 && !request.CrearSueloNivelBase)
+                            continue;
 
-                    // Un cimiento aislado se coloca debajo de cada columna del nivel base.
-                    double foundationDrop = UnitUtils.ConvertToInternalUnits(
-                        request.DescensoCimientoMm, UnitTypeId.Millimeters);
-                    Level baseLevel = structuralLevels[0];
-                    List<FamilyInstance> foundations = new List<FamilyInstance>();
-
-                    // Coloca primero los cimientos para obtener la cota de su
-                    // cara superior y hacer que cada columna de apoyo llegue allí.
-                    foreach (FamilyInstance baseColumn in baseColumns)
-                    {
-                        LocationPoint location = baseColumn.Location as LocationPoint;
-                        if (location == null)
-                            throw new InvalidOperationException("No se pudo obtener el punto de inserción de una columna base.");
-
-                        XYZ supportPoint = new XYZ(location.Point.X, location.Point.Y, baseLevel.Elevation);
-                        FamilyInstance supportColumn = document.Create.NewFamilyInstance(
-                            supportPoint, columnType, baseLevel, StructuralType.Column);
-                        if (supportColumn == null)
-                            throw new InvalidOperationException("Revit no pudo crear una columna de apoyo de cimiento.");
-
-                        SetRequiredLevel(supportColumn, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, baseLevel.Id);
-                        SetRequiredLevel(supportColumn, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, baseLevel.Id);
-                        SetRequiredOffset(
-                            supportColumn, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM, -foundationDrop);
-                        SetRequiredOffset(
-                            supportColumn, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, 0.0);
-                        supportColumnsCreated++;
-                    }
-
-                    foreach (FamilyInstance baseColumn in baseColumns)
-                    {
-                        LocationPoint location = baseColumn.Location as LocationPoint;
-                        if (location == null)
-                            throw new InvalidOperationException("No se pudo obtener el punto de inserción de una columna base.");
-
-                        FamilyInstance foundation = document.Create.NewFamilyInstance(
-                            new XYZ(location.Point.X, location.Point.Y, baseLevel.Elevation),
-                            foundationType,
-                            baseLevel,
-                            StructuralType.Footing);
-                        if (foundation == null)
-                            throw new InvalidOperationException("Revit no pudo crear un cimiento.");
-
-                        ElementTransformUtils.MoveElement(
-                            document, foundation.Id, new XYZ(0.0, 0.0, -foundationDrop));
-                        foundations.Add(foundation);
-                        foundationsCreated++;
-                    }
-
-                    document.Regenerate();
-
-                    // Una columna corta conecta la base de cada columna principal
-                    // con la cara superior del cimiento correspondiente.
-                    for (int index = 0; index < baseColumns.Count; index++)
-                    {
-                        FamilyInstance baseColumn = baseColumns[index];
-                        FamilyInstance foundation = foundations[index];
-                        LocationPoint location = baseColumn.Location as LocationPoint;
-                        if (location == null)
-                            throw new InvalidOperationException("No se pudo obtener el punto de inserción de una columna base.");
-
-                        BoundingBoxXYZ foundationBox = foundation.get_BoundingBox(null);
-                        if (foundationBox == null)
-                            throw new InvalidOperationException("No se pudo calcular la cara superior del cimiento.");
-
-                        double foundationTop = GetBoundingBoxMaximumZ(foundationBox);
-                        if (foundationTop >= baseLevel.Elevation - 1e-6)
+                        Level floorLevel = structuralLevels[levelIndex];
+                        for (int xIndex = 0; xIndex < floorBoundariesX.Count - 1; xIndex++)
                         {
-                            throw new InvalidOperationException(
-                                "El cimiento llega hasta el nivel base o lo supera. Aumenta el descenso para dejar espacio a la columna de apoyo.");
+                            for (int yIndex = 0; yIndex < floorBoundariesY.Count - 1; yIndex++)
+                            {
+                                IList<CurveLoop> profile = CreateFloorProfile(
+                                    floorBoundariesX[xIndex],
+                                    floorBoundariesY[yIndex],
+                                    floorBoundariesX[xIndex + 1],
+                                    floorBoundariesY[yIndex + 1],
+                                    floorLevel.Elevation);
+                                Floor floor = Floor.Create(
+                                    document, profile, floorType.Id, floorLevel.Id, true, null, 0.0);
+                                if (floor == null)
+                                    throw new InvalidOperationException("Revit no pudo crear un suelo de módulo.");
+                                floorsCreated++;
+                            }
+                        }
+                    }
+
+                    // Cuatro muros básicos cierran el perímetro de cada piso.
+                    // Sus líneas base coinciden con el mismo límite exterior usado por los suelos.
+                    for (int floorIndex = 0; floorIndex < floorCount; floorIndex++)
+                    {
+                        Level lowerLevel = structuralLevels[floorIndex];
+                        Level upperLevel = structuralLevels[floorIndex + 1];
+                        double wallHeight = upperLevel.Elevation - lowerLevel.Elevation;
+
+                        foreach (Line baseline in CreatePerimeterLines(footprint, lowerLevel.Elevation))
+                        {
+                            Wall wall = Wall.Create(
+                                document,
+                                baseline,
+                                wallType.Id,
+                                lowerLevel.Id,
+                                wallHeight,
+                                0.0,
+                                false,
+                                false);
+                            if (wall == null)
+                                throw new InvalidOperationException("Revit no pudo crear un muro perimetral.");
+                            wallsCreated++;
+                        }
+                    }
+
+                    if (request.CrearCimientos)
+                    {
+                        // Un cimiento aislado se coloca debajo de cada columna base.
+                        double foundationDrop = UnitUtils.ConvertToInternalUnits(
+                            request.DescensoCimientoMm, UnitTypeId.Millimeters);
+                        List<FamilyInstance> foundations = new List<FamilyInstance>();
+
+                        // Coloca primero los cimientos para obtener su cara superior.
+                        foreach (FamilyInstance baseColumn in baseColumns)
+                        {
+                            LocationPoint location = baseColumn.Location as LocationPoint;
+                            if (location == null)
+                                throw new InvalidOperationException("No se pudo obtener el punto de inserción de una columna base.");
+
+                            FamilyInstance foundation = document.Create.NewFamilyInstance(
+                                new XYZ(location.Point.X, location.Point.Y, baseLevel.Elevation),
+                                foundationType,
+                                baseLevel,
+                                StructuralType.Footing);
+                            if (foundation == null)
+                                throw new InvalidOperationException("Revit no pudo crear un cimiento.");
+
+                            ElementTransformUtils.MoveElement(
+                                document, foundation.Id, new XYZ(0.0, 0.0, -foundationDrop));
+                            foundations.Add(foundation);
+                            foundationsCreated++;
                         }
 
-                        XYZ supportPoint = new XYZ(location.Point.X, location.Point.Y, baseLevel.Elevation);
-                        FamilyInstance supportColumn = document.Create.NewFamilyInstance(
-                            supportPoint, columnType, baseLevel, StructuralType.Column);
-                        if (supportColumn == null)
-                            throw new InvalidOperationException("Revit no pudo crear una columna de apoyo de cimiento.");
+                        document.Regenerate();
 
-                        SetRequiredLevel(supportColumn, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, baseLevel.Id);
-                        SetRequiredOffset(
-                            supportColumn,
-                            BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM,
-                            foundationTop - baseLevel.Elevation);
-                        SetRequiredLevel(supportColumn, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, baseLevel.Id);
-                        SetRequiredOffset(
-                            supportColumn, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, 0.0);
-                        supportColumnsCreated++;
+                        // Una sola columna corta conecta cada columna base con
+                        // la cara superior del cimiento correspondiente.
+                        for (int index = 0; index < baseColumns.Count; index++)
+                        {
+                            FamilyInstance baseColumn = baseColumns[index];
+                            FamilyInstance foundation = foundations[index];
+                            LocationPoint location = baseColumn.Location as LocationPoint;
+                            if (location == null)
+                                throw new InvalidOperationException("No se pudo obtener el punto de inserción de una columna base.");
+
+                            BoundingBoxXYZ foundationBox = foundation.get_BoundingBox(null);
+                            if (foundationBox == null)
+                                throw new InvalidOperationException("No se pudo calcular la cara superior del cimiento.");
+
+                            double foundationTop = GetBoundingBoxMaximumZ(foundationBox);
+                            if (foundationTop >= baseLevel.Elevation - 1e-6)
+                            {
+                                throw new InvalidOperationException(
+                                    "El cimiento llega hasta el nivel base o lo supera. Aumenta el descenso para dejar espacio a la columna de apoyo.");
+                            }
+
+                            XYZ supportPoint = new XYZ(location.Point.X, location.Point.Y, baseLevel.Elevation);
+                            FamilyInstance supportColumn = document.Create.NewFamilyInstance(
+                                supportPoint, columnType, baseLevel, StructuralType.Column);
+                            if (supportColumn == null)
+                                throw new InvalidOperationException("Revit no pudo crear una columna de apoyo de cimiento.");
+
+                            SetRequiredLevel(supportColumn, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, baseLevel.Id);
+                            SetRequiredOffset(
+                                supportColumn,
+                                BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM,
+                                foundationTop - baseLevel.Elevation);
+                            SetRequiredLevel(supportColumn, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, baseLevel.Id);
+                            SetRequiredOffset(
+                                supportColumn, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, 0.0);
+                            supportColumnsCreated++;
+                        }
                     }
 
                     transaction.Commit();
@@ -405,15 +473,16 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             TaskDialog.Show(
                 "Sistema estructural creado",
                 String.Format(
-                    "Niveles creados: {0}{9}Pisos estructurales: {1}{9}Columnas entre niveles: {2}{9}Columnas de apoyo: {3}{9}Vigas: {4}{9}Suelos: {5}{9}Cimientos: {6}{9}{9}Desde {7} hasta {8}.",
-                    structuralLevels.Count,
+                    "Nivel inicial usado: {0}{10}Niveles nuevos: {1}{10}Pisos estructurales: {2}{10}Columnas entre niveles: {3}{10}Columnas de apoyo: {4}{10}Vigas: {5}{10}Suelos: {6}{10}Muros: {7}{10}Cimientos: {8}{10}{10}Hasta {9}.",
+                    baseLevel.Name,
+                    floorCount,
                     floorCount,
                     columnsCreated,
                     supportColumnsCreated,
                     beamsCreated,
                     floorsCreated,
+                    wallsCreated,
                     foundationsCreated,
-                    structuralLevels[0].Name,
                     structuralLevels[structuralLevels.Count - 1].Name,
                     Environment.NewLine));
         }
@@ -490,6 +559,26 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return candidate;
         }
 
+        /// <summary>Lista niveles ordenados por elevación para el ComboBox inicial.</summary>
+        private static IList<OpcionTipoEstructural> GetLevelOptions(Document document)
+        {
+            return new FilteredElementCollector(document)
+                .OfClass(typeof(Level))
+                .Cast<Level>()
+                .OrderBy(level => level.Elevation)
+                .Select(level => new OpcionTipoEstructural
+                {
+                    UniqueId = level.UniqueId,
+                    NombreVisible = String.Format(
+                        CultureInfo.CurrentCulture,
+                        "{0} ({1} mm)",
+                        level.Name,
+                        UnitUtils.ConvertFromInternalUnits(level.Elevation, UnitTypeId.Millimeters)
+                            .ToString("0.###", CultureInfo.CurrentCulture))
+                })
+                .ToList();
+        }
+
         /// <summary>
         /// Prepara opciones simples para el WPF, ordenadas por familia y tipo.
         /// </summary>
@@ -549,6 +638,32 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return floorType != null && !floorType.IsFoundationSlab ? floorType : null;
         }
 
+        /// <summary>Lista tipos básicos, compatibles con la creación rectangular de muros.</summary>
+        private static IList<OpcionTipoEstructural> GetWallTypeOptions(Document document)
+        {
+            return new FilteredElementCollector(document)
+                .OfClass(typeof(WallType))
+                .Cast<WallType>()
+                .Where(wallType => wallType.Kind == WallKind.Basic)
+                .OrderBy(wallType => wallType.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(wallType => new OpcionTipoEstructural
+                {
+                    UniqueId = wallType.UniqueId,
+                    NombreVisible = wallType.Name
+                })
+                .ToList();
+        }
+
+        /// <summary>Recupera el tipo básico de muro seleccionado en el panel.</summary>
+        private static WallType ResolveWallType(Document document, string uniqueId)
+        {
+            if (String.IsNullOrWhiteSpace(uniqueId))
+                return null;
+
+            WallType wallType = document.GetElement(uniqueId) as WallType;
+            return wallType != null && wallType.Kind == WallKind.Basic ? wallType : null;
+        }
+
         /// <summary>
         /// Calcula la envolvente XY de las cajas geométricas de las columnas
         /// inferiores, para que los suelos cubran hasta sus caras exteriores.
@@ -606,13 +721,48 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return maximumZ;
         }
 
-        /// <summary>Crea un perfil rectangular horizontal a la cota indicada.</summary>
-        private static IList<CurveLoop> CreateFloorProfile(ColumnFootprint footprint, double elevation)
+        /// <summary>
+        /// Crea los límites de los módulos: cara exterior de columnas al inicio/fin
+        /// y líneas de rejilla interiores como separaciones entre suelos.
+        /// </summary>
+        private static List<double> CreateFloorCellBoundaries(
+            IList<double> gridPositions,
+            double exteriorMinimum,
+            double exteriorMaximum)
         {
-            XYZ lowerLeft = new XYZ(footprint.MinX, footprint.MinY, elevation);
-            XYZ lowerRight = new XYZ(footprint.MaxX, footprint.MinY, elevation);
-            XYZ upperRight = new XYZ(footprint.MaxX, footprint.MaxY, elevation);
-            XYZ upperLeft = new XYZ(footprint.MinX, footprint.MaxY, elevation);
+            List<double> boundaries = new List<double> { exteriorMinimum };
+            for (int index = 1; index < gridPositions.Count - 1; index++)
+            {
+                double interiorGrid = gridPositions[index];
+                if (interiorGrid > boundaries[boundaries.Count - 1] + ToleranciaDuplicados
+                    && interiorGrid < exteriorMaximum - ToleranciaDuplicados)
+                {
+                    boundaries.Add(interiorGrid);
+                }
+            }
+
+            if (exteriorMaximum <= boundaries[boundaries.Count - 1] + ToleranciaDuplicados)
+            {
+                throw new InvalidOperationException(
+                    "Las rejillas no definen módulos de suelo con ancho suficiente.");
+            }
+
+            boundaries.Add(exteriorMaximum);
+            return boundaries;
+        }
+
+        /// <summary>Crea un perfil rectangular horizontal para un módulo de suelo.</summary>
+        private static IList<CurveLoop> CreateFloorProfile(
+            double minX,
+            double minY,
+            double maxX,
+            double maxY,
+            double elevation)
+        {
+            XYZ lowerLeft = new XYZ(minX, minY, elevation);
+            XYZ lowerRight = new XYZ(maxX, minY, elevation);
+            XYZ upperRight = new XYZ(maxX, maxY, elevation);
+            XYZ upperLeft = new XYZ(minX, maxY, elevation);
 
             CurveLoop boundary = new CurveLoop();
             boundary.Append(Line.CreateBound(lowerLeft, lowerRight));
@@ -620,6 +770,23 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             boundary.Append(Line.CreateBound(upperRight, upperLeft));
             boundary.Append(Line.CreateBound(upperLeft, lowerLeft));
             return new List<CurveLoop> { boundary };
+        }
+
+        /// <summary>Construye las cuatro líneas horizontales del perímetro de la huella.</summary>
+        private static IList<Line> CreatePerimeterLines(ColumnFootprint footprint, double elevation)
+        {
+            XYZ lowerLeft = new XYZ(footprint.MinX, footprint.MinY, elevation);
+            XYZ lowerRight = new XYZ(footprint.MaxX, footprint.MinY, elevation);
+            XYZ upperRight = new XYZ(footprint.MaxX, footprint.MaxY, elevation);
+            XYZ upperLeft = new XYZ(footprint.MinX, footprint.MaxY, elevation);
+
+            return new List<Line>
+            {
+                Line.CreateBound(lowerLeft, lowerRight),
+                Line.CreateBound(lowerRight, upperRight),
+                Line.CreateBound(upperRight, upperLeft),
+                Line.CreateBound(upperLeft, lowerLeft)
+            };
         }
 
         /// <summary>

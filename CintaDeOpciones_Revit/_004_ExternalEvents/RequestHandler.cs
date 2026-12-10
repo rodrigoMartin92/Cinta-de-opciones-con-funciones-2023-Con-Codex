@@ -39,7 +39,11 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             string beamTypeUniqueId,
             string floorTypeUniqueId,
             string foundationTypeUniqueId,
-            double foundationDropMm)
+            string wallTypeUniqueId,
+            double foundationDropMm,
+            string baseLevelUniqueId,
+            bool createFoundations,
+            bool createFloorAtBaseLevel)
         {
             Enqueue(new PendingRequest(
                 floorHeightsMm,
@@ -47,7 +51,11 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                 beamTypeUniqueId,
                 floorTypeUniqueId,
                 foundationTypeUniqueId,
-                foundationDropMm));
+                wallTypeUniqueId,
+                foundationDropMm,
+                baseLevelUniqueId,
+                createFoundations,
+                createFloorAtBaseLevel));
         }
 
         /// <summary>Solicita niveles y tipos desde el contexto seguro de la API de Revit.</summary>

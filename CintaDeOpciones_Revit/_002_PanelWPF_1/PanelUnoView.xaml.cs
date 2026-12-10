@@ -43,16 +43,22 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
         {
             _requestHandler.EnqueueLoadStructuralSetup(configuracion => Dispatcher.BeginInvoke(new Action(() =>
             {
+                OpcionTipoEstructural nivelAnterior = NivelBaseComboBox.SelectedItem as OpcionTipoEstructural;
                 OpcionTipoEstructural columnaAnterior = TipoColumnaComboBox.SelectedItem as OpcionTipoEstructural;
                 OpcionTipoEstructural vigaAnterior = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
                 OpcionTipoEstructural sueloAnterior = TipoSueloComboBox.SelectedItem as OpcionTipoEstructural;
                 OpcionTipoEstructural cimientoAnterior = TipoCimientoComboBox.SelectedItem as OpcionTipoEstructural;
+                OpcionTipoEstructural muroAnterior = TipoMuroComboBox.SelectedItem as OpcionTipoEstructural;
 
+                NivelBaseComboBox.ItemsSource = configuracion.Niveles;
                 TipoColumnaComboBox.ItemsSource = configuracion.TiposColumnas;
                 TipoVigaComboBox.ItemsSource = configuracion.TiposVigas;
                 TipoSueloComboBox.ItemsSource = configuracion.TiposSuelos;
                 TipoCimientoComboBox.ItemsSource = configuracion.TiposCimientos;
+                TipoMuroComboBox.ItemsSource = configuracion.TiposMuros;
 
+                NivelBaseComboBox.SelectedItem = BuscarTipo(configuracion.Niveles, nivelAnterior)
+                    ?? (configuracion.Niveles.Count > 0 ? configuracion.Niveles[0] : null);
                 TipoColumnaComboBox.SelectedItem = BuscarTipo(configuracion.TiposColumnas, columnaAnterior)
                     ?? (configuracion.TiposColumnas.Count > 0 ? configuracion.TiposColumnas[0] : null);
                 TipoVigaComboBox.SelectedItem = BuscarTipo(configuracion.TiposVigas, vigaAnterior)
@@ -61,15 +67,19 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                     ?? (configuracion.TiposSuelos.Count > 0 ? configuracion.TiposSuelos[0] : null);
                 TipoCimientoComboBox.SelectedItem = BuscarTipo(configuracion.TiposCimientos, cimientoAnterior)
                     ?? (configuracion.TiposCimientos.Count > 0 ? configuracion.TiposCimientos[0] : null);
+                TipoMuroComboBox.SelectedItem = BuscarTipo(configuracion.TiposMuros, muroAnterior)
+                    ?? (configuracion.TiposMuros.Count > 0 ? configuracion.TiposMuros[0] : null);
 
-                if (configuracion.TiposColumnas.Count == 0
+                if (configuracion.Niveles.Count == 0
+                    || configuracion.TiposColumnas.Count == 0
                     || configuracion.TiposVigas.Count == 0
                     || configuracion.TiposSuelos.Count == 0
-                    || configuracion.TiposCimientos.Count == 0)
+                    || configuracion.TiposCimientos.Count == 0
+                    || configuracion.TiposMuros.Count == 0)
                 {
                     TaskDialog.Show(
                         "Sistema estructural",
-                        "Carga al proyecto tipos de columnas, vigas, suelos y cimientos para habilitar la creación completa.");
+                        "Necesitas un nivel en el proyecto y tipos de columnas, vigas, suelos, cimientos y muros básicos.");
                 }
             })));
         }
@@ -214,7 +224,11 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             OpcionTipoEstructural tipoViga = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
             OpcionTipoEstructural tipoSuelo = TipoSueloComboBox.SelectedItem as OpcionTipoEstructural;
             OpcionTipoEstructural tipoCimiento = TipoCimientoComboBox.SelectedItem as OpcionTipoEstructural;
-            double descensoCimientoMm;
+            OpcionTipoEstructural tipoMuro = TipoMuroComboBox.SelectedItem as OpcionTipoEstructural;
+            OpcionTipoEstructural nivelBase = NivelBaseComboBox.SelectedItem as OpcionTipoEstructural;
+            bool crearCimientos = CrearCimientosCheckBox.IsChecked == true;
+            bool crearSueloEnNivelBase = CrearSueloNivelBaseCheckBox.IsChecked == true;
+            double descensoCimientoMm = 0.0;
 
             if (!TryParseSpacingList(AlturasPisosTextBox.Text, out alturasPisosMm)
                 || alturasPisosMm.Count > 50)
@@ -225,17 +239,21 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                 return;
             }
 
-            if (!TryParsePositiveDouble(DescensoCimientoTextBox.Text, out descensoCimientoMm))
+            if (crearCimientos
+                && !TryParsePositiveDouble(DescensoCimientoTextBox.Text, out descensoCimientoMm))
             {
                 TaskDialog.Show("Sistema estructural", "Ingresa una distancia positiva para bajar los cimientos, en milímetros.");
                 return;
             }
+            if (!crearCimientos)
+                descensoCimientoMm = 0.0;
 
-            if (tipoColumna == null || tipoViga == null || tipoSuelo == null || tipoCimiento == null)
+            if (nivelBase == null || tipoColumna == null || tipoViga == null || tipoSuelo == null
+                || tipoMuro == null || (crearCimientos && tipoCimiento == null))
             {
                 TaskDialog.Show(
                     "Sistema estructural",
-                    "Actualiza la lista y selecciona tipos de columna, viga, suelo y cimiento.");
+                    "Actualiza la lista y selecciona un nivel inicial y los tipos necesarios para los elementos que vas a crear.");
                 return;
             }
 
@@ -244,8 +262,12 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                 tipoColumna.UniqueId,
                 tipoViga.UniqueId,
                 tipoSuelo.UniqueId,
-                tipoCimiento.UniqueId,
-                descensoCimientoMm);
+                tipoCimiento == null ? null : tipoCimiento.UniqueId,
+                tipoMuro.UniqueId,
+                descensoCimientoMm,
+                nivelBase.UniqueId,
+                crearCimientos,
+                crearSueloEnNivelBase);
         }
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {

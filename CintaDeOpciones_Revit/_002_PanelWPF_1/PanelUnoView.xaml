@@ -78,11 +78,13 @@
                     MinHeight="40" Margin="0,0,0,14" Padding="6,3"
                     Click="CrearRejillaModular_Click" />
             <TextBlock Text="Sistema estructural multinivel" FontWeight="Bold" Margin="0,0,0,6" />
-            <TextBlock Text="Escribe una altura por piso en milímetros, separadas por coma, punto y coma o salto de línea. Se acumulan en el orden indicado; por ejemplo, 4000; 3500; 4200 crea niveles en 0, 4000, 7500 y 11700 mm. Las columnas conectan niveles consecutivos, las vigas y suelos se crean en todos los niveles, incluido el 0, y se añade una columna de apoyo y un cimiento bajo cada columna de base."
+            <TextBlock Text="Elige un nivel existente para iniciar y escribe una altura por piso en milímetros. Las nuevas plantas se generan por encima de ese nivel. Los suelos se dividen según la rejilla. Puedes omitir el suelo del nivel inicial para evitar duplicarlo al continuar una estructura hacia arriba."
                        TextWrapping="Wrap" Margin="0,0,0,8" />
-            <Button Content="Actualizar tipos de columna, viga, suelo y cimiento"
+            <Button Content="Actualizar tipos estructurales y de muro"
                     MinHeight="30" Margin="0,0,0,8"
                     Click="ActualizarConfiguracion_Click" />
+            <TextBlock Text="Nivel existente desde donde iniciar" />
+            <ComboBox x:Name="NivelBaseComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Alturas entre niveles (mm)" />
             <TextBox x:Name="AlturasPisosTextBox" Text="4000; 3500; 4200"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
@@ -93,10 +95,17 @@
             <ComboBox x:Name="TipoVigaComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de suelo (uno por nivel, incluido el 0)" TextWrapping="Wrap" />
             <ComboBox x:Name="TipoSueloComboBox" Margin="0,2,0,8" />
+            <TextBlock Text="Tipo de muro (perímetro de cada piso)" TextWrapping="Wrap" />
+            <ComboBox x:Name="TipoMuroComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de cimiento (uno bajo cada columna inferior)" />
             <ComboBox x:Name="TipoCimientoComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Descenso del punto de inserción del cimiento desde el nivel base (mm)" TextWrapping="Wrap" />
-            <TextBox x:Name="DescensoCimientoTextBox" Text="1000" Margin="0,2,0,8" />
+            <TextBox x:Name="DescensoCimientoTextBox" Text="1000" Margin="0,2,0,8"
+                     IsEnabled="{Binding IsChecked, ElementName=CrearCimientosCheckBox}" />
+            <CheckBox x:Name="CrearCimientosCheckBox" Content="Crear cimientos y columnas de apoyo"
+                      IsChecked="True" Margin="0,0,0,6" />
+            <CheckBox x:Name="CrearSueloNivelBaseCheckBox" Content="Crear suelo en el nivel inicial"
+                      IsChecked="True" Margin="0,0,0,8" />
             <Button Content="Crear sistema estructural de varios pisos"
                     MinHeight="44" Margin="0,0,0,14" Padding="6,3"
                     Click="CrearSistemaEstructural_Click" />
