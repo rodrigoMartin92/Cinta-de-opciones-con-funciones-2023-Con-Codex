@@ -44,6 +44,8 @@ La API de Revit describe este ciclo en [Dockable Dialog Panes](https://help.auto
 
 ## Cómo funciona Request y RequestHandler
 
+Para una explicación paso a paso de `App.OnStartup`, la creación de las vistas WPF, `RegisterDockablePane`, el GUID estable de cada panel, la secuencia de `RequestId`/`ExternalEvent` y las alternativas más simples, consulta [la guía de arquitectura WPF y eventos externos](GUIA_ARQUITECTURA_WPF_Y_EVENTOS_EXTERNOS.md).
+
 Un control WPF no debe consultar ni modificar directamente el modelo de Revit. El clic del usuario sucede en el hilo de la interfaz, fuera del contexto normal de ejecución de la API. Para cruzar esa frontera se usa el mecanismo de eventos externos de Revit:
 
 ```mermaid
