@@ -11,7 +11,7 @@ Este proyecto es una base didáctica para un complemento de Revit 2023. Está co
 | `_002_PanelWPF_1` | Vista WPF 1 y comando de cinta que la muestra u oculta. |
 | `_003_PanelWPF_2` | Vista WPF 2 y comando de cinta que la muestra u oculta. |
 | `_004_ExternalEvents` | Tipos de solicitud y receptor que ejecuta operaciones dentro del contexto de Revit. |
-| `_005_Acciones_Revit` | Operaciones del modelo y el comando de prueba que se puede ejecutar desde Herramientas externas. |
+| `_005_Acciones_Revit` | Comandos de Revit y consultas del modelo, separados por responsabilidad. |
 
 `App.cs` coordina el inicio y el apagado. `CintaDeOpciones_Revit.addin` registra tanto la aplicación como el comando externo de prueba. El `.csproj` enumera explícitamente los archivos porque este es un proyecto clásico de Visual Studio.
 
@@ -69,7 +69,7 @@ sequenceDiagram
 - `RequestHandler.Enqueue` guarda cada solicitud y llama `ExternalEvent.Raise()`.
 - `ExternalEvent` es el aviso a Revit para que ejecute el handler cuando la API esté disponible.
 - Revit invoca `RequestHandler.Execute(UIApplication)`. Ese método obtiene el documento activo y delega el trabajo.
-- `ConsultaCategorias` contiene la consulta del modelo. No depende de controles WPF ni decide cuándo se ejecuta.
+- Las clases `Consulta...` contienen consultas del modelo. No dependen de controles WPF ni deciden cuándo se ejecutan.
 
 La cola evita que una solicitud nueva sobrescriba una anterior si el usuario hace varios clics antes de que Revit procese el evento. El handler procesa la cola en orden. Revit puede responder que un evento ya está pendiente; esa ejecución encontrará también las solicitudes que se hayan agregado a la cola.
 
@@ -85,7 +85,23 @@ Autodesk explica este patrón en [External Events](https://help.autodesk.com/clo
 
 El control WPF se ocupa de la presentación. `RequestHandler` coordina el paso hacia Revit. La acción realiza el trabajo del modelo. Mantener esas responsabilidades separadas hace más fácil probar, explicar y ampliar cada parte.
 
-`ActivacionFuncionesExternas` es el punto de entrada `IExternalCommand`: su método `Execute` llama a `FuncionesBasicas.MostrarElementosCortables(...)` y devuelve `Result.Succeeded`. `FuncionesBasicas` contiene las implementaciones de las acciones. El manifiesto `.addin` registra la clase activadora para que Revit pueda cargarla como comando externo.
+`ActivacionFuncionesExternas` es el punto de entrada `IExternalCommand` del comando de prueba en Herramientas externas. Su `Execute` delega en una consulta y devuelve `Result.Succeeded` o `Result.Failed`. Las implementaciones viven en clases especializadas, no en una clase general llamada `FuncionesBasicas`. El manifiesto `.addin` registra el comando externo; los botones de la cinta se registran desde `RibbonBuilder`.
+
+## Consultas y ejemplos migrados de RAPI 2
+
+El panel **Consultas del modelo** de la cinta tiene estos comandos:
+
+| Botón | Clase que ejecuta la consulta | Qué enseña |
+| --- | --- | --- |
+| Parámetros seleccionados | `ConsultaAlmacenamientoSeleccion` | Lee la selección de `UIDocument`, recorre `Element.Parameters` y usa el accessor que corresponde a `Parameter.StorageType`. |
+| Resumen por categoría | `ConsultaResumenCategorias` | Usa `FilteredElementCollector`, descarta tipos con `WhereElementIsNotElementType` y agrupa instancias por `Category.Name`. |
+| Elementos en el origen | `ConsultaElementosEnOrigen` | Aplica `BoundingBoxContainsPointFilter` en las coordenadas internas de Revit para encontrar cajas envolventes que contienen `(0,0,0)`. |
+
+Los dos últimos patrones se adaptaron de `ObtenerTodosLosObjetos` y `ObtenerObjetosPuntoCero` en RAPI 2. El filtro del origen examina cajas envolventes: encontrar una caja que contenga el punto no demuestra que la geometría real del elemento lo toque. Es una consulta de diagnóstico y solo lee el modelo.
+
+Cada botón apunta a una clase `IExternalCommand` pequeña. Esa clase recibe el contexto de Revit, delega en la consulta especializada y traduce excepciones al contrato `Result`/`message`. `RibbonBuilder` solo define el nombre visible, tooltip, clase y recurso de icono. Para agregar otro comando, crea la consulta, crea su clase comando y agrega el botón y el archivo al `.csproj` clásico.
+
+El filtro `FiltroDeSeleccionDeCategoriaMultiple` se conserva en un archivo propio para reutilizarlo con `Selection.PickObjects`. Compara nombres de categorías; para herramientas que deban funcionar entre idiomas de Revit, conviene evolucionarlo para comparar identificadores de categoría (`BuiltInCategory`/`ElementId`) en vez de nombres traducidos.
 
 ## Eventos de Revit
 
