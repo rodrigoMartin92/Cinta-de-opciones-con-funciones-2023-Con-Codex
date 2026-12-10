@@ -1,4 +1,4 @@
-<Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
+﻿<Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -43,6 +43,15 @@
                     Click="MostrarElementosEnOrigen_Click">
                 <TextBlock Text="Buscar cajas envolventes que contienen (0, 0, 0)" TextWrapping="Wrap" />
             </Button>
+
+            <TextBlock Text="Acotado" FontWeight="Bold" Margin="0,0,0,6" />
+            <Button Content="Acotar columnas estructurales visibles en ambas direcciones"
+                    MinHeight="46" Margin="0,0,0,14" Padding="6,3"
+                    Click="AcotarColumnas_Click" />
+
+            <Button Content="Etiquetar columnas con el nombre del tipo"
+                    MinHeight="46" Margin="0,0,0,8" Padding="6,3"
+                    Click="EtiquetarColumnas_Click" />
 
             <TextBlock Text="Pruebas de API" FontWeight="Bold" Margin="0,0,0,6" />
             <Button Content="Mostrar diálogo de prueba"

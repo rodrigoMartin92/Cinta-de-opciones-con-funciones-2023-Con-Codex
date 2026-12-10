@@ -1,4 +1,4 @@
-using Autodesk.Revit.DB;
+﻿using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System;
 using System.Collections.Generic;
@@ -125,6 +125,14 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
 
                 case RequestId.MostrarElementosEnOrigen:
                     ConsultaElementosEnOrigen.Mostrar(uiApplication);
+                    break;
+
+                case RequestId.AcotarColumnasAutomaticamente:
+                    AcotadorColumnasAutomatico.Ejecutar(uiApplication);
+                    break;
+
+                case RequestId.EtiquetarColumnas:
+                    EtiquetadorColumnas.Ejecutar(uiApplication);
                     break;
 
                 case RequestId.MostrarDialogoDePrueba:

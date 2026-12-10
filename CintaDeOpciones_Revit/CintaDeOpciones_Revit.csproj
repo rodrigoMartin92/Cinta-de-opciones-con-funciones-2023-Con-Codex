@@ -80,6 +80,8 @@
     <Compile Include="_005_Acciones_Revit\ConsultaAlmacenamientoSeleccion.cs" />
     <Compile Include="_005_Acciones_Revit\ConsultaResumenCategorias.cs" />
     <Compile Include="_005_Acciones_Revit\ConsultaElementosEnOrigen.cs" />
+    <Compile Include="_005_Acciones_Revit\AcotadorColumnasAutomatico.cs" />
+    <Compile Include="_005_Acciones_Revit\EtiquetadorColumnas.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarAlmacenamientoSeleccionCommand.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarResumenCategoriasCommand.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarElementosEnOrigenCommand.cs" />

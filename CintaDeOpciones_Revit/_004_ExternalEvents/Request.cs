@@ -1,4 +1,4 @@
-namespace CintaDeOpciones_Revit._004_ExternalEvents
+﻿namespace CintaDeOpciones_Revit._004_ExternalEvents
 {
     /// <summary>
     /// Identifica las operaciones que los controles WPF pueden solicitar.
@@ -13,6 +13,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         MostrarResumenCategorias = 4,
         MostrarElementosCortables = 5,
         MostrarElementosEnOrigen = 6,
-        MostrarDialogoDePrueba = 7
+        MostrarDialogoDePrueba = 7,
+        AcotarColumnasAutomaticamente = 8,
+        EtiquetarColumnas = 9
     }
 }

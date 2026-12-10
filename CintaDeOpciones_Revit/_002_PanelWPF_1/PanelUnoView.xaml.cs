@@ -67,6 +67,18 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             _requestHandler.Enqueue(RequestId.MostrarElementosEnOrigen);
         }
 
+        /// <summary>Encola el acotado para ejecutarlo dentro del contexto de la API de Revit.</summary>
+        private void AcotarColumnas_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.AcotarColumnasAutomaticamente);
+        }
+
+        /// <summary>Encola la creación de etiquetas estructurales para Revit.</summary>
+        private void EtiquetarColumnas_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.EtiquetarColumnas);
+        }
+
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {
             _requestHandler.Enqueue(RequestId.MostrarDialogoDePrueba);
