@@ -1,5 +1,6 @@
 ﻿using Autodesk.Revit.UI;
 using System;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
@@ -79,6 +80,46 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             _requestHandler.Enqueue(RequestId.EtiquetarColumnas);
         }
 
+        /// <summary>
+        /// Valida los campos WPF y envía solo valores numéricos a Revit.
+        /// El handler no manipula el modelo desde este evento de interfaz.
+        /// </summary>
+        private void CrearRejillaModular_Click(object sender, RoutedEventArgs e)
+        {
+            double separacionX;
+            double separacionY;
+            int modulosX;
+            int modulosY;
+
+            if (!TryParsePositiveDouble(SeparacionXTextBox.Text, out separacionX)
+                || !TryParsePositiveDouble(SeparacionYTextBox.Text, out separacionY)
+                || !Int32.TryParse(ModulosXTextBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out modulosX)
+                || !Int32.TryParse(ModulosYTextBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out modulosY)
+                || modulosX < 1 || modulosX > 100
+                || modulosY < 1 || modulosY > 100)
+            {
+                TaskDialog.Show(
+                    "Rejilla modular",
+                    "Ingresa separaciones mayores que cero y cantidades enteras entre 1 y 100.");
+                return;
+            }
+
+            _requestHandler.EnqueueGrid(separacionX, modulosX, separacionY, modulosY);
+        }
+
+        private static bool TryParsePositiveDouble(string text, out double value)
+        {
+            bool parsed = Double.TryParse(
+                text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
+
+            if (!parsed)
+            {
+                parsed = Double.TryParse(
+                    text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            }
+
+            return parsed && value > 0.0 && !Double.IsNaN(value) && !Double.IsInfinity(value);
+        }
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {
             _requestHandler.Enqueue(RequestId.MostrarDialogoDePrueba);

@@ -1,4 +1,4 @@
-# Complemento de Revit: cinta y paneles WPF
+﻿# Complemento de Revit: cinta y paneles WPF
 
 Este proyecto es una base didáctica para un complemento de Revit 2023. Está compilado como biblioteca .NET Framework 4.8 y muestra una pestaña de cinta con comandos que abren dos paneles WPF acoplables.
 
@@ -80,14 +80,14 @@ Autodesk explica este patrón en [External Events](https://help.autodesk.com/clo
 ## Cómo agregar una operación a un panel
 
 1. Agrega un valor descriptivo a `RequestId`.
-2. En el evento `Click` del XAML, llama `_requestHandler.Enqueue(RequestId.TuNuevaOperacion)`.
+2. En el evento `Click` del XAML, encola `_requestHandler.Enqueue(RequestId.TuNuevaOperacion)`; si la acción necesita entradas, valida los campos y pasa valores simples en la solicitud.
 3. Añade un `case` en `RequestHandler.ExecuteRequest`.
 4. Mantén la operación concreta en una clase de acción bajo `_005_Acciones_Revit` o una carpeta funcional nueva.
 5. Si modifica el documento, usa una `Transaction`; si solo lee, no abras una.
 
 El control WPF se ocupa de la presentación. `RequestHandler` coordina el paso hacia Revit. La acción realiza el trabajo del modelo. Mantener esas responsabilidades separadas hace más fácil probar, explicar y ampliar cada parte.
 
-El primer panel WPF ya usa ese flujo para sus botones. El XAML define el texto y conecta cada botón con un evento; el code-behind encola un `RequestId`; `RequestHandler` recibe `UIApplication` dentro de `Execute` y llama a la clase que realiza la consulta. Así los controles WPF no llaman a `Document` directamente.
+El primer panel WPF ya usa ese flujo para sus botones. El XAML define el texto y conecta cada botón con un evento; el code-behind encola un `PendingRequest` (con solo `RequestId` para acciones simples, o con datos para la rejilla); `RequestHandler` recibe `UIApplication` dentro de `Execute` y llama a la clase que realiza la acción. Así los controles WPF no llaman a `Document` directamente.
 
 | Texto del botón | Solicitud | Clase de trabajo |
 | --- | --- | --- |
@@ -98,6 +98,7 @@ El primer panel WPF ya usa ese flujo para sus botones. El XAML define el texto y
 | Mostrar elementos de categorías cortables | `MostrarElementosCortables` | `ConsultaElementosCortables` |
 | Buscar cajas envolventes que contienen (0, 0, 0) | `MostrarElementosEnOrigen` | `ConsultaElementosEnOrigen` |
 | Mostrar diálogo de prueba | `MostrarDialogoDePrueba` | `FuncionDePrueba` |
+| Crear rejilla modular | `CrearRejillaModular` | `CreadorRejillaModular` |
 
 El panel usa un `ScrollViewer` para que todos los botones sigan accesibles si Revit acopla la vista en una columna angosta. Cada evento tiene un nombre descriptivo y solo encola una solicitud; el trabajo del modelo permanece fuera del code-behind.
 
@@ -137,3 +138,5 @@ La acción **Clean** solo limpia archivos de compilación; no borra el complemen
 - [Dockable Dialog Panes](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API/files/Revit_API_Developers_Guide/Advanced_Topics/Revit_API_Revit_API_Developers_Guide_Advanced_Topics_Dockable_Dialog_Panes_html.html)
 - [`UIControlledApplication.RegisterDockablePane`](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm)
 - [`ControlledApplication.DocumentChanged`](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/f7acc5b4-a1b4-12ca-802b-0ee78942589e.htm)
+
+La rejilla solicita un punto de origen en la vista de planta. Las separaciones se ingresan en milímetros; cada cantidad representa intervalos, por lo que cuatro módulos crean cinco líneas paralelas en esa dirección. Las líneas siguen los ejes globales X/Y del proyecto.

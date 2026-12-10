@@ -1,4 +1,4 @@
-# Guía de WPF acoplable y ExternalEvent en este complemento
+﻿# Guía de WPF acoplable y ExternalEvent en este complemento
 
 Esta guía sigue las clases que existen en este proyecto. La idea es entender qué responsabilidad tiene cada una y por qué Revit necesita este flujo cuando un panel WPF permanece abierto.
 
@@ -26,8 +26,8 @@ sequenceDiagram
     App->>Revit: RegisterDockablePane(id, título, provider)
     Revit->>View: SetupDockablePane(data)
     Revit->>View: Aloja FrameworkElement
-    View->>Queue: Enqueue(RequestId)
-    Queue->>Queue: Guarda el identificador
+    View->>Queue: Enqueue(PendingRequest)
+    Queue->>Queue: Guarda la acción y sus datos simples
     Queue->>Event: Raise()
     Event-->>Revit: Solicita un ciclo disponible
     Revit->>Queue: Execute(UIApplication)
@@ -104,11 +104,13 @@ En el evento del botón, `PanelUnoView` llama algo como:
 _requestHandler.Enqueue(RequestId.MostrarResumenCategorias);
 ```
 
-El code-behind de WPF no obtiene `Document` ni recorre elementos. `Enqueue` agrega el identificador a una `Queue<RequestId>` y llama `ExternalEvent.Raise()`. Revit procesa el aviso en un ciclo disponible e invoca `RequestHandler.Execute(UIApplication)`.
+El code-behind de WPF no obtiene `Document` ni recorre elementos. `Enqueue` guarda una instancia de `PendingRequest` en una `Queue<PendingRequest>` y llama `ExternalEvent.Raise()`. Revit procesa el aviso en un ciclo disponible e invoca `RequestHandler.Execute(UIApplication)`.
 
 `Execute` extrae las solicitudes encoladas, comprueba que haya un documento activo y llama `ExecuteRequest`. El `switch` de `ExecuteRequest` relaciona cada identificador con su clase especializada, por ejemplo `ConsultaResumenCategorias` o `ConsultaAlmacenamientoSeleccion`.
 
-En este proyecto no hay una clase llamada `Request` que contenga datos: `Request.cs` define `RequestId`, que es suficiente mientras cada solicitud solo necesite identificar una operación. Si más adelante una operación necesita parámetros (por ejemplo, una categoría elegida en el panel), se puede ampliar el diseño con un objeto de solicitud que contenga el tipo y esos datos. Evita guardar como “solicitud” controles WPF o referencias de elementos que pueden dejar de ser válidas; suele ser más claro transportar valores simples o `ElementId` y volver a obtener el elemento dentro del contexto de Revit.
+`RequestId` nombra la acción; `PendingRequest`, definido junto a él en `Request.cs`, es el paquete que viaja por la cola. Para acciones simples solo contiene el identificador. Para la rejilla modular lleva separación y cantidad de módulos en X/Y. WPF valida los números y los copia al paquete; `RequestHandler` lo extrae y se lo pasa a `CreadorRejillaModular`, que convierte unidades y llama a la API de Revit.
+
+Este patrón permite pasar parámetros sin que la vista WPF manipule el modelo. Transporta valores simples o `ElementId` y vuelve a obtener los elementos dentro del contexto de Revit; evita guardar controles WPF o referencias de elementos que pueden dejar de ser válidas.
 
 La cola conserva clics consecutivos si se producen antes de que el handler los procese. El `lock` protege el acceso a la cola. `Raise()` avisa a Revit; no ejecuta el código en el mismo instante ni devuelve el resultado de la consulta al botón. Si se necesita mostrar un resultado dentro del panel, el handler debe devolver datos a la vista mediante un mecanismo de actualización de UI apropiado.
 
@@ -144,6 +146,7 @@ La estructura actual ya separa varias responsabilidades:
 - `PanelUnoView.xaml`: aspecto y texto de los controles.
 - `PanelUnoView.xaml.cs`: captura clics y encola solicitudes.
 - `RequestId`: nombres de las operaciones disponibles.
+- `PendingRequest`: identificador y datos opcionales que viajan juntos por la cola.
 - `RequestHandler`: entrada de `ExternalEvent`, cola y despacho.
 - Clases `Consulta...`: lógica concreta del modelo.
 - Comandos `TogglePanel...`: muestran u ocultan paneles desde la cinta.
@@ -156,3 +159,7 @@ Para aprender, mantén ese reparto. Cuando haya muchos comandos, el `switch` pue
 - [UIControlledApplication.RegisterDockablePane](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm)
 - [External Events (Developer Guide)](https://help.autodesk.com/cloudhelp/2025/CHS/Revit-API/files/Revit_API_Developers_Guide/Advanced_Topics/Revit_API_Revit_API_Developers_Guide_Advanced_Topics_External_Events_html.html)
 - [ExternalEvent.Raise](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/13bf4411-c400-dcd2-458c-7f09357d9ecb.htm)
+
+## Ejemplo de datos de una solicitud: la rejilla modular
+
+El code-behind lee y valida separación X/Y en milímetros y cantidades de módulos X/Y. `EnqueueGrid` empaqueta esos valores en `PendingRequest`; el handler no crea elementos desde WPF. Ya dentro de `Execute`, `CreadorRejillaModular` solicita un punto en la vista de planta, convierte milímetros a unidades internas y crea líneas datum dentro de una `Transaction`. Una cantidad cuenta intervalos: cuatro módulos requieren cinco líneas paralelas en esa dirección. Las líneas siguen los ejes globales X/Y y Revit les asigna sus nombres.

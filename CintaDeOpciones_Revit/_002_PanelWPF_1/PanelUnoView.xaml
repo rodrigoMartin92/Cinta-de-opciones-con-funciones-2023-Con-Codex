@@ -53,6 +53,30 @@
                     MinHeight="46" Margin="0,0,0,8" Padding="6,3"
                     Click="EtiquetarColumnas_Click" />
 
+            <TextBlock Text="Rejilla modular" FontWeight="Bold" Margin="0,0,0,6" />
+            <TextBlock Text="Las cantidades representan módulos; 4 módulos crean 5 líneas divisorias."
+                       TextWrapping="Wrap" Margin="0,0,0,8" />
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                    <TextBlock Text="Separación X (mm)" />
+                    <TextBox x:Name="SeparacionXTextBox" Text="6000" Margin="0,2,0,6" />
+                    <TextBlock Text="Módulos X" />
+                    <TextBox x:Name="ModulosXTextBox" Text="4" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                    <TextBlock Text="Separación Y (mm)" />
+                    <TextBox x:Name="SeparacionYTextBox" Text="6000" Margin="0,2,0,6" />
+                    <TextBlock Text="Módulos Y" />
+                    <TextBox x:Name="ModulosYTextBox" Text="4" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+            <Button Content="Crear rejilla modular"
+                    MinHeight="40" Margin="0,0,0,14" Padding="6,3"
+                    Click="CrearRejillaModular_Click" />
             <TextBlock Text="Pruebas de API" FontWeight="Bold" Margin="0,0,0,6" />
             <Button Content="Mostrar diálogo de prueba"
                     MinHeight="34" Margin="0,0,0,8"

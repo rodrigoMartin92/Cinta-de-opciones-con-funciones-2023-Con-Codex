@@ -7,16 +7,15 @@ using CintaDeOpciones_Revit._005_Acciones_Revit;
 namespace CintaDeOpciones_Revit._004_ExternalEvents
 {
     /// <summary>
-    /// Receptor de solicitudes del WPF. ExternalEvent hace que Revit invoque
-    /// Execute cuando la API está disponible; aquí se despacha cada acción.
+    /// Receptor de solicitudes WPF. Revit llama Execute cuando procesa
+    /// ExternalEvent; aquí se despacha cada acción al grupo que la implementa.
     /// </summary>
     internal sealed class RequestHandler : IExternalEventHandler
     {
-        private readonly Queue<RequestId> _pendingRequests = new Queue<RequestId>();
+        private readonly Queue<PendingRequest> _pendingRequests = new Queue<PendingRequest>();
         private readonly object _queueLock = new object();
         private ExternalEvent _externalEvent;
 
-        /// <summary>Conecta el ExternalEvent creado por Revit con este receptor.</summary>
         internal void AttachExternalEvent(ExternalEvent externalEvent)
         {
             if (externalEvent == null)
@@ -25,14 +24,22 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             _externalEvent = externalEvent;
         }
 
-        /// <summary>
-        /// Guarda la acción antes de avisar a Revit. La cola conserva clics
-        /// consecutivos aunque Revit todavía esté procesando el evento anterior.
-        /// </summary>
-        internal void Enqueue(RequestId request)
+        /// <summary>Encola una acción sin parámetros adicionales.</summary>
+        internal void Enqueue(RequestId requestId)
         {
-            if (request == RequestId.None)
-                throw new ArgumentException("No se puede encolar una solicitud vacía.", "request");
+            Enqueue(new PendingRequest(requestId));
+        }
+
+        /// <summary>Encola los valores de entrada de la grilla modular.</summary>
+        internal void EnqueueGrid(double spacingXmm, int modulesX, double spacingYmm, int modulesY)
+        {
+            Enqueue(new PendingRequest(spacingXmm, modulesX, spacingYmm, modulesY));
+        }
+
+        private void Enqueue(PendingRequest request)
+        {
+            if (request == null || request.Id == RequestId.None)
+                throw new ArgumentException("La solicitud no puede estar vacía.", "request");
             if (_externalEvent == null)
                 throw new InvalidOperationException("El evento externo no está inicializado.");
 
@@ -41,15 +48,13 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                 _pendingRequests.Enqueue(request);
             }
 
-            // Pending indica que Revit ya recibió un aviso. La ejecución pendiente
-            // procesará también las solicitudes que estén en la cola al ejecutarse.
+            // Revit ejecutará la cola cuando el contexto de su API esté disponible.
             _externalEvent.Raise();
         }
 
-        /// <summary>Revit llama este método dentro de un contexto válido de su API.</summary>
         public void Execute(UIApplication uiApplication)
         {
-            RequestId request;
+            PendingRequest request;
             while (TryDequeue(out request))
             {
                 try
@@ -74,13 +79,13 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             return "Complemento Revit: solicitudes de los paneles WPF";
         }
 
-        private bool TryDequeue(out RequestId request)
+        private bool TryDequeue(out PendingRequest request)
         {
             lock (_queueLock)
             {
                 if (_pendingRequests.Count == 0)
                 {
-                    request = RequestId.None;
+                    request = new PendingRequest(RequestId.None);
                     return false;
                 }
 
@@ -90,13 +95,13 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         }
 
         /// <summary>
-        /// Enruta cada identificador a la clase que contiene esa función.
-        /// El handler coordina el flujo; las consultas especializadas realizan el trabajo.
+        /// El handler coordina el flujo; las clases Consulta/Creador realizan
+        /// el trabajo concreto con el documento.
         /// </summary>
-        private static void ExecuteRequest(RequestId request, UIApplication uiApplication)
+        private static void ExecuteRequest(PendingRequest request, UIApplication uiApplication)
         {
             Document document = uiApplication.ActiveUIDocument.Document;
-            switch (request)
+            switch (request.Id)
             {
                 case RequestId.MostrarResumenDocumento:
                     TaskDialog.Show("Resumen del documento", "Documento activo: " + document.Title);
@@ -135,12 +140,17 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                     EtiquetadorColumnas.Ejecutar(uiApplication);
                     break;
 
+                case RequestId.CrearRejillaModular:
+                    CreadorRejillaModular.Ejecutar(uiApplication, request);
+                    break;
+
                 case RequestId.MostrarDialogoDePrueba:
                     FuncionDePrueba.MostrarMensaje();
                     break;
 
                 default:
-                    throw new ArgumentOutOfRangeException("request", request, "Solicitud desconocida.");
+                    throw new ArgumentOutOfRangeException(
+                        "request", request.Id, "Solicitud desconocida.");
             }
         }
     }
