@@ -28,9 +28,9 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             Enqueue(new PendingRequest(requestId));
         }
 
-        internal void EnqueueGrid(double spacingXmm, int modulesX, double spacingYmm, int modulesY)
+        internal void EnqueueGrid(IList<double> spacingsXmm, IList<double> spacingsYmm)
         {
-            Enqueue(new PendingRequest(spacingXmm, modulesX, spacingYmm, modulesY));
+            Enqueue(new PendingRequest(spacingsXmm, spacingsYmm));
         }
 
         internal void EnqueueStructuralSystem(

@@ -146,25 +146,46 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
         /// </summary>
         private void CrearRejillaModular_Click(object sender, RoutedEventArgs e)
         {
-            double separacionX;
-            double separacionY;
-            int modulosX;
-            int modulosY;
+            IList<double> separacionesX;
+            IList<double> separacionesY;
 
-            if (!TryParsePositiveDouble(SeparacionXTextBox.Text, out separacionX)
-                || !TryParsePositiveDouble(SeparacionYTextBox.Text, out separacionY)
-                || !Int32.TryParse(ModulosXTextBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out modulosX)
-                || !Int32.TryParse(ModulosYTextBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out modulosY)
-                || modulosX < 1 || modulosX > 100
-                || modulosY < 1 || modulosY > 100)
+            if (!TryParseSpacingList(SeparacionesXTextBox.Text, out separacionesX)
+                || !TryParseSpacingList(SeparacionesYTextBox.Text, out separacionesY))
             {
                 TaskDialog.Show(
                     "Rejilla modular",
-                    "Ingresa separaciones mayores que cero y cantidades enteras entre 1 y 100.");
+                    "Ingresa entre 1 y 100 separaciones positivas en cada dirección. Puedes separarlas con coma, punto y coma o saltos de línea.");
                 return;
             }
 
-            _requestHandler.EnqueueGrid(separacionX, modulosX, separacionY, modulosY);
+            _requestHandler.EnqueueGrid(separacionesX, separacionesY);
+        }
+
+        /// <summary>
+        /// Lee una lista de longitudes en milímetros. Cada valor corresponde
+        /// a un módulo; el orden se conserva al crear las rejillas.
+        /// </summary>
+        private static bool TryParseSpacingList(string text, out IList<double> values)
+        {
+            values = new List<double>();
+            if (String.IsNullOrWhiteSpace(text))
+                return false;
+
+            string[] tokens = text.Split(
+                new[] { ',', ';', '\r', '\n', '\t', ' ' },
+                StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length < 1 || tokens.Length > 100)
+                return false;
+
+            foreach (string token in tokens)
+            {
+                double value;
+                if (!TryParsePositiveDouble(token, out value))
+                    return false;
+                values.Add(value);
+            }
+
+            return true;
         }
 
         private static bool TryParsePositiveDouble(string text, out double value)

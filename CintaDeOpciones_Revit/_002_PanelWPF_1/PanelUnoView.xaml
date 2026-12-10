@@ -54,7 +54,7 @@
                     Click="EtiquetarColumnas_Click" />
 
             <TextBlock Text="Rejilla modular" FontWeight="Bold" Margin="0,0,0,6" />
-            <TextBlock Text="Las cantidades representan módulos; 4 módulos crean 5 líneas divisorias."
+            <TextBlock Text="Escribe una separación en milímetros por módulo, separadas por coma, punto y coma o salto de línea. Se respeta el orden y se crea una línea más que separaciones."
                        TextWrapping="Wrap" Margin="0,0,0,8" />
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
@@ -62,16 +62,16 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                    <TextBlock Text="Separación X (mm)" />
-                    <TextBox x:Name="SeparacionXTextBox" Text="6000" Margin="0,2,0,6" />
-                    <TextBlock Text="Módulos X" />
-                    <TextBox x:Name="ModulosXTextBox" Text="4" Margin="0,2,0,0" />
+                    <TextBlock Text="Separaciones X (mm)" />
+                    <TextBox x:Name="SeparacionesXTextBox" Text="6000; 6000; 6000; 6000"
+                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             MinHeight="72" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                    <TextBlock Text="Separación Y (mm)" />
-                    <TextBox x:Name="SeparacionYTextBox" Text="6000" Margin="0,2,0,6" />
-                    <TextBlock Text="Módulos Y" />
-                    <TextBox x:Name="ModulosYTextBox" Text="4" Margin="0,2,0,0" />
+                    <TextBlock Text="Separaciones Y (mm)" />
+                    <TextBox x:Name="SeparacionesYTextBox" Text="6000; 6000; 6000; 6000"
+                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             MinHeight="72" Margin="0,2,0,0" />
                 </StackPanel>
             </Grid>
             <Button Content="Crear rejilla modular"

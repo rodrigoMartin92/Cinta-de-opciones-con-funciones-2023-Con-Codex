@@ -28,10 +28,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
     internal sealed class PendingRequest
     {
         internal RequestId Id { get; private set; }
-        internal double SeparacionXmm { get; private set; }
-        internal int ModulosX { get; private set; }
-        internal double SeparacionYmm { get; private set; }
-        internal int ModulosY { get; private set; }
+        internal IList<double> SeparacionesXmm { get; private set; }
+        internal IList<double> SeparacionesYmm { get; private set; }
         internal string NivelInferior { get; private set; }
         internal string NivelSuperior { get; private set; }
         internal string TipoColumnaUniqueId { get; private set; }
@@ -43,13 +41,18 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             Id = id;
         }
 
-        internal PendingRequest(double separacionXmm, int modulosX, double separacionYmm, int modulosY)
+        internal PendingRequest(IList<double> separacionesXmm, IList<double> separacionesYmm)
         {
+            if (separacionesXmm == null)
+                throw new ArgumentNullException("separacionesXmm");
+            if (separacionesYmm == null)
+                throw new ArgumentNullException("separacionesYmm");
+
             Id = RequestId.CrearRejillaModular;
-            SeparacionXmm = separacionXmm;
-            ModulosX = modulosX;
-            SeparacionYmm = separacionYmm;
-            ModulosY = modulosY;
+            // Copia las listas para que la UI no pueda modificarlas después
+            // de haber encolado la solicitud.
+            SeparacionesXmm = new List<double>(separacionesXmm);
+            SeparacionesYmm = new List<double>(separacionesYmm);
         }
 
         internal PendingRequest(

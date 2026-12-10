@@ -3,6 +3,7 @@ using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 
@@ -43,14 +44,21 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 return;
             }
 
-            if (request.ModulosX < 1 || request.ModulosX > MaximoModulosPorDireccion
-                || request.ModulosY < 1 || request.ModulosY > MaximoModulosPorDireccion
-                || request.SeparacionXmm <= 0 || request.SeparacionYmm <= 0)
+            if (request.SeparacionesXmm == null || request.SeparacionesYmm == null
+                || request.SeparacionesXmm.Count < 1 || request.SeparacionesXmm.Count > MaximoModulosPorDireccion
+                || request.SeparacionesYmm.Count < 1 || request.SeparacionesYmm.Count > MaximoModulosPorDireccion)
             {
                 TaskDialog.Show(
                     "Rejilla modular",
-                    "Las separaciones deben ser mayores que cero y cada cantidad debe estar entre 1 y " +
+                    "Ingresa entre 1 y " +
                     MaximoModulosPorDireccion + ".");
+                return;
+            }
+
+            if (request.SeparacionesXmm.Any(value => value <= 0 || Double.IsNaN(value) || Double.IsInfinity(value))
+                || request.SeparacionesYmm.Any(value => value <= 0 || Double.IsNaN(value) || Double.IsInfinity(value)))
+            {
+                TaskDialog.Show("Rejilla modular", "Todas las separaciones deben ser números mayores que cero.");
                 return;
             }
 
@@ -76,29 +84,29 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 return;
             }
 
-            double separacionX = UnitUtils.ConvertToInternalUnits(
-                request.SeparacionXmm, UnitTypeId.Millimeters);
-            double separacionY = UnitUtils.ConvertToInternalUnits(
-                request.SeparacionYmm, UnitTypeId.Millimeters);
-            double extensionX = separacionX * request.ModulosX;
-            double extensionY = separacionY * request.ModulosY;
+            // Cada entrada es la distancia hasta el siguiente eje. Acumulamos
+            // sin ordenar para conservar el orden exacto indicado por el usuario.
+            List<double> offsetsX = CreateCumulativeOffsets(request.SeparacionesXmm);
+            List<double> offsetsY = CreateCumulativeOffsets(request.SeparacionesYmm);
+            double extensionX = offsetsX[offsetsX.Count - 1];
+            double extensionY = offsetsY[offsetsY.Count - 1];
 
             List<GridJob> gridJobs = new List<GridJob>();
 
             // Los módulos X se miden a lo largo de X. Por eso sus líneas
             // divisorias son paralelas a Y y se desplazan en X.
-            for (int index = 0; index <= request.ModulosX; index++)
+            foreach (double offsetX in offsetsX)
             {
-                XYZ start = origen.Add(XYZ.BasisX.Multiply(index * separacionX));
+                XYZ start = origen.Add(XYZ.BasisX.Multiply(offsetX));
                 XYZ end = start.Add(XYZ.BasisY.Multiply(extensionY));
                 gridJobs.Add(new GridJob(start, end, true));
             }
 
             // Los módulos Y se miden a lo largo de Y. Sus líneas divisorias
             // son paralelas a X y se desplazan en Y.
-            for (int index = 0; index <= request.ModulosY; index++)
+            foreach (double offsetY in offsetsY)
             {
-                XYZ start = origen.Add(XYZ.BasisY.Multiply(index * separacionY));
+                XYZ start = origen.Add(XYZ.BasisY.Multiply(offsetY));
                 XYZ end = start.Add(XYZ.BasisX.Multiply(extensionX));
                 gridJobs.Add(new GridJob(start, end, false));
             }
@@ -195,6 +203,24 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             }
 
             TaskDialog.Show("Rejilla modular", report.ToString());
+        }
+
+        /// <summary>
+        /// Convierte milímetros a unidades internas y devuelve 0 más las
+        /// posiciones acumuladas de cada módulo (n módulos producen n+1 ejes).
+        /// </summary>
+        private static List<double> CreateCumulativeOffsets(IList<double> spacingsMm)
+        {
+            List<double> offsets = new List<double> { 0.0 };
+            double currentOffset = 0.0;
+
+            foreach (double spacingMm in spacingsMm)
+            {
+                currentOffset += UnitUtils.ConvertToInternalUnits(spacingMm, UnitTypeId.Millimeters);
+                offsets.Add(currentOffset);
+            }
+
+            return offsets;
         }
 
         private sealed class GridJob

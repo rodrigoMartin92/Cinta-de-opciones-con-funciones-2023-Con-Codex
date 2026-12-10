@@ -10,7 +10,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
     /// <summary>
     /// Coloca una etiqueta estructural asociada a cada columna visible en la
     /// vista de planta activa. La familia de etiqueta controla el texto mostrado.
-    /// </summary>
+    /// </summary> 
     internal static class EtiquetadorColumnas
     {
         private static readonly double SeparacionEtiqueta =
