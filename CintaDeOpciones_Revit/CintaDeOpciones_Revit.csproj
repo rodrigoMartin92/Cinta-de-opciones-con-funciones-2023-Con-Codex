@@ -74,7 +74,10 @@
       <DependentUpon>PanelDosView.xaml</DependentUpon>
     </Compile>
     <Compile Include="_005_Acciones_Revit\ActivacionFuncionesExternas.cs" />
-    <Compile Include="_005_Acciones_Revit\FuncionesBasicas.cs" />
+    <Compile Include="_005_Acciones_Revit\FiltroDeSeleccionDeCategoriaMultiple.cs" />
+    <Compile Include="_005_Acciones_Revit\FuncionDePrueba.cs" />
+    <Compile Include="_005_Acciones_Revit\ConsultaElementosCortables.cs" />
+    <Compile Include="_005_Acciones_Revit\ConsultaAlmacenamientoSeleccion.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="CintaDeOpciones_Revit.addin" />
