@@ -85,6 +85,20 @@ Autodesk explica este patrón en [External Events](https://help.autodesk.com/clo
 
 El control WPF se ocupa de la presentación. `RequestHandler` coordina el paso hacia Revit. La acción realiza el trabajo del modelo. Mantener esas responsabilidades separadas hace más fácil probar, explicar y ampliar cada parte.
 
+El primer panel WPF ya usa ese flujo para sus botones. El XAML define el texto y conecta cada botón con un evento; el code-behind encola un `RequestId`; `RequestHandler` recibe `UIApplication` dentro de `Execute` y llama a la clase que realiza la consulta. Así los controles WPF no llaman a `Document` directamente.
+
+| Texto del botón | Solicitud | Clase de trabajo |
+| --- | --- | --- |
+| Mostrar nombre del documento activo | `MostrarResumenDocumento` | `RequestHandler` |
+| Listar categorías con instancias | `MostrarCategoriasConInstancias` | `ConsultaCategorias` |
+| Ver tipo y valor de parámetros seleccionados | `MostrarAlmacenamientoSeleccion` | `ConsultaAlmacenamientoSeleccion` |
+| Contar instancias por categoría | `MostrarResumenCategorias` | `ConsultaResumenCategorias` |
+| Mostrar elementos de categorías cortables | `MostrarElementosCortables` | `ConsultaElementosCortables` |
+| Buscar cajas envolventes que contienen (0, 0, 0) | `MostrarElementosEnOrigen` | `ConsultaElementosEnOrigen` |
+| Mostrar diálogo de prueba | `MostrarDialogoDePrueba` | `FuncionDePrueba` |
+
+El panel usa un `ScrollViewer` para que todos los botones sigan accesibles si Revit acopla la vista en una columna angosta. Cada evento tiene un nombre descriptivo y solo encola una solicitud; el trabajo del modelo permanece fuera del code-behind.
+
 `ActivacionFuncionesExternas` es el punto de entrada `IExternalCommand` del comando de prueba en Herramientas externas. Su `Execute` delega en una consulta y devuelve `Result.Succeeded` o `Result.Failed`. Las implementaciones viven en clases especializadas, no en una clase general llamada `FuncionesBasicas`. El manifiesto `.addin` registra el comando externo; los botones de la cinta se registran desde `RibbonBuilder`.
 
 ## Consultas y ejemplos migrados de RAPI 2

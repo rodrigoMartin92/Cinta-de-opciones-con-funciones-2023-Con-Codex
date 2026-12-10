@@ -1,13 +1,53 @@
-﻿<Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:CintaDeOpciones_Revit._002_PanelWPF_1"
-             mc:Ignorable="d" 
-             d:DesignHeight="800" d:DesignWidth="400"
-             Background="White">
-    <Grid Margin="0,0,000,-000">
-        <Button Content="Mostrar resumen del documento" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top" Click="MostrarResumen_Click"/>
-    </Grid>
+<Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="800"
+      d:DesignWidth="400"
+      Background="White">
+    <!-- ScrollViewer mantiene accesibles los comandos en paneles acoplables estrechos. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="12">
+            <TextBlock Text="Consultas y herramientas de aprendizaje"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,6" />
+            <TextBlock Text="Las consultas leen el documento activo. Para parámetros, selecciona primero los elementos en Revit."
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,14" />
+
+            <TextBlock Text="Documento y selección" FontWeight="Bold" Margin="0,0,0,6" />
+            <Button Content="Mostrar nombre del documento activo"
+                    MinHeight="34" Margin="0,0,0,6"
+                    Click="MostrarResumenDocumento_Click" />
+            <Button Content="Listar categorías con instancias"
+                    MinHeight="34" Margin="0,0,0,6"
+                    Click="MostrarCategorias_Click" />
+            <Button MinHeight="42" Margin="0,0,0,14" Padding="6,3"
+                    Click="MostrarAlmacenamiento_Click">
+                <TextBlock Text="Ver tipo y valor de parámetros seleccionados" TextWrapping="Wrap" />
+            </Button>
+
+            <TextBlock Text="Consultas del modelo" FontWeight="Bold" Margin="0,0,0,6" />
+            <Button Content="Contar instancias por categoría"
+                    MinHeight="34" Margin="0,0,0,6"
+                    Click="MostrarResumenCategorias_Click" />
+            <Button MinHeight="42" Margin="0,0,0,6" Padding="6,3"
+                    Click="MostrarElementosCortables_Click">
+                <TextBlock Text="Mostrar elementos de categorías cortables" TextWrapping="Wrap" />
+            </Button>
+            <Button MinHeight="42" Margin="0,0,0,14" Padding="6,3"
+                    Click="MostrarElementosEnOrigen_Click">
+                <TextBlock Text="Buscar cajas envolventes que contienen (0, 0, 0)" TextWrapping="Wrap" />
+            </Button>
+
+            <TextBlock Text="Pruebas de API" FontWeight="Bold" Margin="0,0,0,6" />
+            <Button Content="Mostrar diálogo de prueba"
+                    MinHeight="34" Margin="0,0,0,8"
+                    Click="MostrarDialogoDePrueba_Click" />
+        </StackPanel>
+    </ScrollViewer>
 </Page>

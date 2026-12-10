@@ -1,4 +1,5 @@
 ﻿using Autodesk.Revit.UI;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
@@ -7,8 +8,8 @@ using CintaDeOpciones_Revit._004_ExternalEvents;
 namespace CintaDeOpciones_Revit._002_PanelWPF_1
 {
     /// <summary>
-    /// Vista WPF del primer panel. Revit conserva esta instancia como contenido
-    /// de su ventana acoplable; sus controles piden trabajo mediante ExternalEvent.
+    /// Vista WPF del primer panel. Los eventos de botón solo encolan solicitudes;
+    /// RequestHandler las ejecuta después mediante ExternalEvent en contexto de Revit.
     /// </summary>
     public partial class PanelUnoView : Page, IDockablePaneProvider
     {
@@ -16,14 +17,14 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
 
         internal PanelUnoView(RequestHandler requestHandler)
         {
+            if (requestHandler == null)
+                throw new ArgumentNullException("requestHandler");
+
             InitializeComponent();
             _requestHandler = requestHandler;
         }
 
-        /// <summary>
-        /// Revit llama este método al registrar el panel para conocer el control
-        /// WPF que debe alojar y su posición inicial.
-        /// </summary>
+        /// <summary>Configura el control WPF y la ubicación inicial del panel acoplable.</summary>
         public void SetupDockablePane(DockablePaneProviderData data)
         {
             data.FrameworkElement = this;
@@ -34,11 +35,41 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             };
         }
 
-        private void MostrarResumen_Click(object sender, RoutedEventArgs e)
+        // Los handlers de WPF no consultan Document directamente. Envían un
+        // identificador; Revit luego procesa la acción desde RequestHandler.
+        private void MostrarResumenDocumento_Click(object sender, RoutedEventArgs e)
         {
-            // El clic ocurre en WPF. Encolamos la operación para que Revit la
-            // ejecute en un ciclo válido de su API.
             _requestHandler.Enqueue(RequestId.MostrarResumenDocumento);
+        }
+
+        private void MostrarCategorias_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.MostrarCategoriasConInstancias);
+        }
+
+        private void MostrarAlmacenamiento_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.MostrarAlmacenamientoSeleccion);
+        }
+
+        private void MostrarResumenCategorias_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.MostrarResumenCategorias);
+        }
+
+        private void MostrarElementosCortables_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.MostrarElementosCortables);
+        }
+
+        private void MostrarElementosEnOrigen_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.MostrarElementosEnOrigen);
+        }
+
+        private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.Enqueue(RequestId.MostrarDialogoDePrueba);
         }
     }
 }

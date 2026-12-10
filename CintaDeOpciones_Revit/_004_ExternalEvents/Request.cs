@@ -1,12 +1,18 @@
-﻿namespace CintaDeOpciones_Revit._004_ExternalEvents
+namespace CintaDeOpciones_Revit._004_ExternalEvents
 {
     /// <summary>
-    /// Lista de acciones que la interfaz WPF puede pedirle a Revit.
-    /// Agrega aquí un valor por cada operación nueva que necesite la API.
+    /// Identifica las operaciones que los controles WPF pueden solicitar.
+    /// El enum transporta la intención; la lógica se ejecuta en RequestHandler.
     /// </summary>
     internal enum RequestId
     {
-        MostrarResumenDocumento,
-        MostrarCategoriasConInstancias
+        None = 0,
+        MostrarResumenDocumento = 1,
+        MostrarCategoriasConInstancias = 2,
+        MostrarAlmacenamientoSeleccion = 3,
+        MostrarResumenCategorias = 4,
+        MostrarElementosCortables = 5,
+        MostrarElementosEnOrigen = 6,
+        MostrarDialogoDePrueba = 7
     }
 }
