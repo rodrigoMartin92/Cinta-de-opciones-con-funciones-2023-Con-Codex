@@ -77,16 +77,16 @@
             <Button Content="Crear rejilla modular"
                     MinHeight="40" Margin="0,0,0,14" Padding="6,3"
                     Click="CrearRejillaModular_Click" />
-            <TextBlock Text="Sistema estructural (un piso)" FontWeight="Bold" Margin="0,0,0,6" />
-            <TextBlock Text="Crea niveles nuevos desde 0 mm, repitiendo la altura de piso indicada. Las columnas conectan niveles consecutivos y se crean vigas en cada nivel. Usa solo las rejillas seleccionadas; si no hay ninguna, te pedirá seleccionarlas."
+            <TextBlock Text="Sistema estructural multinivel" FontWeight="Bold" Margin="0,0,0,6" />
+            <TextBlock Text="Escribe una altura por piso en milímetros, separadas por coma, punto y coma o salto de línea. Se acumulan en el orden indicado; por ejemplo, 4000; 3500; 4200 crea niveles en 0, 4000, 7500 y 11700 mm. Las columnas conectan niveles consecutivos y las vigas se crean en todos los niveles."
                        TextWrapping="Wrap" Margin="0,0,0,8" />
             <Button Content="Actualizar tipos estructurales cargados"
                     MinHeight="30" Margin="0,0,0,8"
                     Click="ActualizarConfiguracion_Click" />
-            <TextBlock Text="Altura entre niveles (mm)" />
-            <TextBox x:Name="AlturaPisoTextBox" Text="4000" Margin="0,2,0,8" />
-            <TextBlock Text="Cantidad de pisos" />
-            <TextBox x:Name="CantidadPisosTextBox" Text="1" Margin="0,2,0,8" />
+            <TextBlock Text="Alturas entre niveles (mm)" />
+            <TextBox x:Name="AlturasPisosTextBox" Text="4000; 3500; 4200"
+                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     MinHeight="64" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de columna" />
             <ComboBox x:Name="TipoColumnaComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de viga" />

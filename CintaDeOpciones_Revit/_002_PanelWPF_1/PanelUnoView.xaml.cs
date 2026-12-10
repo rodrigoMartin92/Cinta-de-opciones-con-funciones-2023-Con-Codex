@@ -190,28 +190,20 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             return parsed && value > 0.0 && !Double.IsNaN(value) && !Double.IsInfinity(value);
         }
         /// <summary>
-        /// Valida la altura repetida, la cantidad de pisos y los tipos seleccionados.
+        /// Valida la lista ordenada de alturas de piso y los tipos seleccionados.
         /// </summary>
         private void CrearSistemaEstructural_Click(object sender, RoutedEventArgs e)
         {
-            double alturaPisoMm;
-            int cantidadPisos;
+            IList<double> alturasPisosMm;
             OpcionTipoEstructural tipoColumna = TipoColumnaComboBox.SelectedItem as OpcionTipoEstructural;
             OpcionTipoEstructural tipoViga = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
 
-            if (!TryParsePositiveDouble(AlturaPisoTextBox.Text, out alturaPisoMm))
+            if (!TryParseSpacingList(AlturasPisosTextBox.Text, out alturasPisosMm)
+                || alturasPisosMm.Count > 50)
             {
                 TaskDialog.Show(
                     "Sistema estructural",
-                    "Ingresa una altura entre niveles en milímetros que sea mayor que cero.");
-                return;
-            }
-
-            if (!Int32.TryParse(CantidadPisosTextBox.Text, NumberStyles.Integer,
-                    CultureInfo.CurrentCulture, out cantidadPisos)
-                || cantidadPisos < 1 || cantidadPisos > 50)
-            {
-                TaskDialog.Show("Sistema estructural", "Ingresa una cantidad de pisos entera entre 1 y 50.");
+                    "Ingresa entre 1 y 50 alturas positivas en milímetros, separadas por coma, punto y coma o saltos de línea.");
                 return;
             }
 
@@ -222,7 +214,7 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             }
 
             _requestHandler.EnqueueStructuralSystem(
-                alturaPisoMm, cantidadPisos, tipoColumna.UniqueId, tipoViga.UniqueId);
+                alturasPisosMm, tipoColumna.UniqueId, tipoViga.UniqueId);
         }
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {

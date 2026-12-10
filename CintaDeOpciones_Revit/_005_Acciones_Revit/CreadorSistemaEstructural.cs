@@ -79,21 +79,33 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 return;
             }
 
-            if (request.AlturaPisoMm <= 0
-                || Double.IsNaN(request.AlturaPisoMm)
-                || Double.IsInfinity(request.AlturaPisoMm)
-                || request.CantidadPisos < 1
-                || request.CantidadPisos > MaximoPisos
-                || Double.IsInfinity(request.AlturaPisoMm * request.CantidadPisos))
+            if (request.AlturasPisosMm == null
+                || request.AlturasPisosMm.Count < 1
+                || request.AlturasPisosMm.Count > MaximoPisos
+                || request.AlturasPisosMm.Any(height => height <= 0
+                    || Double.IsNaN(height)
+                    || Double.IsInfinity(height)))
             {
                 TaskDialog.Show(
                     "Sistema estructural",
-                    "La altura debe ser mayor que cero y la cantidad de pisos debe estar entre 1 y " + MaximoPisos + ".");
+                    "Ingresa entre 1 y " + MaximoPisos + " alturas positivas para los pisos.");
                 return;
             }
 
-            double floorHeight = UnitUtils.ConvertToInternalUnits(
-                request.AlturaPisoMm, UnitTypeId.Millimeters);
+            // Calcula cotas absolutas acumuladas desde el nivel base (0 mm).
+            // La secuencia se conserva tal como la ingresó el usuario.
+            List<double> cumulativeElevationsMm = new List<double> { 0.0 };
+            double totalHeightMm = 0.0;
+            foreach (double floorHeightMm in request.AlturasPisosMm)
+            {
+                totalHeightMm += floorHeightMm;
+                if (Double.IsInfinity(totalHeightMm))
+                {
+                    TaskDialog.Show("Sistema estructural", "La suma de las alturas supera el rango numérico permitido.");
+                    return;
+                }
+                cumulativeElevationsMm.Add(totalHeightMm);
+            }
 
             FamilySymbol columnType = ResolveType(
                 document, request.TipoColumnaUniqueId, BuiltInCategory.OST_StructuralColumns);
@@ -159,17 +171,21 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             int beamsPerLevel =
                 verticalGridPositions.Count * (horizontalGridPositions.Count - 1)
                 + horizontalGridPositions.Count * (verticalGridPositions.Count - 1);
-            int totalColumnCount = columnCount * request.CantidadPisos;
-            int totalBeamCount = beamsPerLevel * (request.CantidadPisos + 1);
+            int floorCount = request.AlturasPisosMm.Count;
+            int totalColumnCount = columnCount * floorCount;
+            int totalBeamCount = beamsPerLevel * (floorCount + 1);
+            string floorHeightsSummary = String.Join(
+                ", ", request.AlturasPisosMm.Select(height => height.ToString("0.###", CultureInfo.CurrentCulture)));
             TaskDialog confirmation = new TaskDialog("Crear sistema estructural");
             confirmation.MainInstruction = String.Format(
                 "Se crearán columnas y vigas usando {0} rejillas seleccionadas.", selectedGrids.Count);
             confirmation.MainContent = String.Format(
-                "Pisos: {1}{0}Niveles nuevos: {2}, desde 0 mm hasta {3} mm.{0}Columnas: {4}{0}Vigas: {5} ({6} por nivel).{0}Tipo de columna: {7} - {8}{0}Tipo de viga: {9} - {10}{0}{0}Por ahora se usarán los mismos tipos en todos los pisos.",
+                "Alturas por piso (mm): {1}{0}Pisos: {2}{0}Niveles nuevos: {3}, desde 0 mm hasta {4} mm.{0}Columnas: {5}{0}Vigas: {6} ({7} por nivel).{0}Tipo de columna: {8} - {9}{0}Tipo de viga: {10} - {11}{0}{0}Por ahora se usarán los mismos tipos en todos los pisos.",
                 Environment.NewLine,
-                request.CantidadPisos,
-                request.CantidadPisos + 1,
-                (request.AlturaPisoMm * request.CantidadPisos).ToString("0.###", CultureInfo.CurrentCulture),
+                floorHeightsSummary,
+                floorCount,
+                floorCount + 1,
+                totalHeightMm.ToString("0.###", CultureInfo.CurrentCulture),
                 totalColumnCount,
                 totalBeamCount,
                 beamsPerLevel,
@@ -193,10 +209,11 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 {
                     // Niveles, columnas y vigas pertenecen a la misma transacción.
                     // Si falla una creación, Revit revierte el sistema completo.
-                    for (int levelIndex = 0; levelIndex <= request.CantidadPisos; levelIndex++)
+                    for (int levelIndex = 0; levelIndex <= floorCount; levelIndex++)
                     {
-                        double elevation = floorHeight * levelIndex;
-                        double elevationMm = request.AlturaPisoMm * levelIndex;
+                        double elevationMm = cumulativeElevationsMm[levelIndex];
+                        double elevation = UnitUtils.ConvertToInternalUnits(
+                            elevationMm, UnitTypeId.Millimeters);
                         Level level = Level.Create(document, elevation);
                         string preferredName = String.Format(
                             CultureInfo.CurrentCulture,
@@ -215,7 +232,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
 
                     // Cada tramo entre niveles consecutivos recibe una columna
                     // en cada cruce de rejillas.
-                    for (int floorIndex = 0; floorIndex < request.CantidadPisos; floorIndex++)
+                    for (int floorIndex = 0; floorIndex < floorCount; floorIndex++)
                     {
                         Level lowerLevel = structuralLevels[floorIndex];
                         Level upperLevel = structuralLevels[floorIndex + 1];
@@ -261,7 +278,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     "Niveles creados: {0}{1}Pisos estructurales: {2}{1}Columnas creadas: {3}{1}Vigas creadas: {4}{1}{1}Desde {5} hasta {6}. No se crearon suelos ni cimientos.",
                     structuralLevels.Count,
                     Environment.NewLine,
-                    request.CantidadPisos,
+                    floorCount,
                     columnsCreated,
                     beamsCreated,
                     structuralLevels[0].Name,

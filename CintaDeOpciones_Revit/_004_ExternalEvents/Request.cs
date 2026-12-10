@@ -23,15 +23,14 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
 
     /// <summary>
     /// Paquete inmutable que transporta una acción y, cuando hace falta, sus datos.
-    /// Las entradas de nivel se copian en WPF y se resuelven como objetos Revit en Execute.
+    /// Las alturas se copian como datos y se convierten en cotas dentro de Revit.
     /// </summary>
     internal sealed class PendingRequest
     {
         internal RequestId Id { get; private set; }
         internal IList<double> SeparacionesXmm { get; private set; }
         internal IList<double> SeparacionesYmm { get; private set; }
-        internal double AlturaPisoMm { get; private set; }
-        internal int CantidadPisos { get; private set; }
+        internal IList<double> AlturasPisosMm { get; private set; }
         internal string TipoColumnaUniqueId { get; private set; }
         internal string TipoVigaUniqueId { get; private set; }
         internal Action<ConfiguracionSistemaEstructural> CallbackConfiguracion { get; private set; }
@@ -56,14 +55,16 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         }
 
         internal PendingRequest(
-            double alturaPisoMm,
-            int cantidadPisos,
+            IList<double> alturasPisosMm,
             string tipoColumnaUniqueId,
             string tipoVigaUniqueId)
         {
+            if (alturasPisosMm == null)
+                throw new ArgumentNullException("alturasPisosMm");
+
             Id = RequestId.CrearSistemaEstructural;
-            AlturaPisoMm = alturaPisoMm;
-            CantidadPisos = cantidadPisos;
+            // Cada entrada describe la altura de un piso, en el orden solicitado.
+            AlturasPisosMm = new List<double>(alturasPisosMm);
             TipoColumnaUniqueId = tipoColumnaUniqueId;
             TipoVigaUniqueId = tipoVigaUniqueId;
         }
