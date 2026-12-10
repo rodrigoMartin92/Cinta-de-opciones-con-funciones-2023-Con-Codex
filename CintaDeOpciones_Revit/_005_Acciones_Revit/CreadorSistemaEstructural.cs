@@ -4,13 +4,14 @@ using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 
 namespace CintaDeOpciones_Revit._005_Acciones_Revit
 {
     /// <summary>
-    /// Genera un pórtico estructural de un nivel a partir de rejillas rectas
+    /// Genera un pórtico estructural de varios niveles a partir de rejillas rectas
     /// alineadas a X/Y que estén visibles en la vista de planta activa.
     /// </summary>
     internal static class CreadorSistemaEstructural
@@ -18,10 +19,11 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         private const double ToleranciaEjes = 0.999;
         private const double ToleranciaDuplicados = 0.001;
         private const int MaximoCruces = 500;
+        private const int MaximoPisos = 50;
 
         /// <summary>
-        /// Recoge los niveles del documento activo y los devuelve ordenados por
-        /// elevación. Se llama desde ExternalEvent, nunca directamente desde WPF.
+        /// Recoge los tipos cargados de columnas y vigas. Se llama desde
+        /// ExternalEvent, nunca directamente desde WPF.
         /// </summary>
         internal static void CargarConfiguracion(
             UIApplication uiApplication,
@@ -37,22 +39,13 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             {
                 callback(new ConfiguracionSistemaEstructural
                 {
-                    Niveles = new List<string>(),
                     TiposColumnas = new List<OpcionTipoEstructural>(),
                     TiposVigas = new List<OpcionTipoEstructural>()
                 });
                 return;
             }
-            IList<string> levels = new FilteredElementCollector(document)
-                .OfClass(typeof(Level))
-                .Cast<Level>()
-                .OrderBy(level => level.Elevation)
-                .Select(level => level.Name)
-                .ToList();
-
             callback(new ConfiguracionSistemaEstructural
             {
-                Niveles = levels,
                 TiposColumnas = GetTypeOptions(document, BuiltInCategory.OST_StructuralColumns),
                 TiposVigas = GetTypeOptions(document, BuiltInCategory.OST_StructuralFraming)
             });
@@ -86,23 +79,21 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 return;
             }
 
-            Level lowerLevel = FindLevel(document, request.NivelInferior);
-            Level upperLevel = FindLevel(document, request.NivelSuperior);
-            if (lowerLevel == null || upperLevel == null)
+            if (request.AlturaPisoMm <= 0
+                || Double.IsNaN(request.AlturaPisoMm)
+                || Double.IsInfinity(request.AlturaPisoMm)
+                || request.CantidadPisos < 1
+                || request.CantidadPisos > MaximoPisos
+                || Double.IsInfinity(request.AlturaPisoMm * request.CantidadPisos))
             {
                 TaskDialog.Show(
                     "Sistema estructural",
-                    "No se encontraron ambos niveles. Escribe sus nombres exactos como aparecen en el Navegador de proyectos.");
+                    "La altura debe ser mayor que cero y la cantidad de pisos debe estar entre 1 y " + MaximoPisos + ".");
                 return;
             }
 
-            if (upperLevel.Elevation <= lowerLevel.Elevation)
-            {
-                TaskDialog.Show(
-                    "Sistema estructural",
-                    "El nivel superior debe estar a una elevación mayor que el nivel inferior.");
-                return;
-            }
+            double floorHeight = UnitUtils.ConvertToInternalUnits(
+                request.AlturaPisoMm, UnitTypeId.Millimeters);
 
             FamilySymbol columnType = ResolveType(
                 document, request.TipoColumnaUniqueId, BuiltInCategory.OST_StructuralColumns);
@@ -168,18 +159,19 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             int beamsPerLevel =
                 verticalGridPositions.Count * (horizontalGridPositions.Count - 1)
                 + horizontalGridPositions.Count * (verticalGridPositions.Count - 1);
-            int beamCount = beamsPerLevel * 2;
-
+            int totalColumnCount = columnCount * request.CantidadPisos;
+            int totalBeamCount = beamsPerLevel * (request.CantidadPisos + 1);
             TaskDialog confirmation = new TaskDialog("Crear sistema estructural");
             confirmation.MainInstruction = String.Format(
                 "Se crearán columnas y vigas usando {0} rejillas seleccionadas.", selectedGrids.Count);
             confirmation.MainContent = String.Format(
-                "Niveles: {0} a {1}{2}Columnas: {3}{2}Vigas inferiores: {4}{2}Vigas superiores: {5}{2}Tipo de columna: {6} - {7}{2}Tipo de viga: {8} - {9}{2}{2}Las columnas conectarán los niveles y habrá vigas en ambos extremos.",
-                lowerLevel.Name,
-                upperLevel.Name,
+                "Pisos: {1}{0}Niveles nuevos: {2}, desde 0 mm hasta {3} mm.{0}Columnas: {4}{0}Vigas: {5} ({6} por nivel).{0}Tipo de columna: {7} - {8}{0}Tipo de viga: {9} - {10}{0}{0}Por ahora se usarán los mismos tipos en todos los pisos.",
                 Environment.NewLine,
-                columnCount,
-                beamsPerLevel,
+                request.CantidadPisos,
+                request.CantidadPisos + 1,
+                (request.AlturaPisoMm * request.CantidadPisos).ToString("0.###", CultureInfo.CurrentCulture),
+                totalColumnCount,
+                totalBeamCount,
                 beamsPerLevel,
                 columnType.FamilyName,
                 columnType.Name,
@@ -192,44 +184,67 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
 
             int columnsCreated = 0;
             int beamsCreated = 0;
+            List<Level> structuralLevels = new List<Level>();
 
-            using (Transaction transaction = new Transaction(document, "Crear sistema estructural de un nivel"))
+            using (Transaction transaction = new Transaction(document, "Crear niveles y sistema estructural multinivel"))
             {
                 transaction.Start();
                 try
                 {
+                    // Niveles, columnas y vigas pertenecen a la misma transacción.
+                    // Si falla una creación, Revit revierte el sistema completo.
+                    for (int levelIndex = 0; levelIndex <= request.CantidadPisos; levelIndex++)
+                    {
+                        double elevation = floorHeight * levelIndex;
+                        double elevationMm = request.AlturaPisoMm * levelIndex;
+                        Level level = Level.Create(document, elevation);
+                        string preferredName = String.Format(
+                            CultureInfo.CurrentCulture,
+                            "Estructura - Nivel {0} ({1} mm)",
+                            levelIndex,
+                            elevationMm.ToString("0.###", CultureInfo.CurrentCulture));
+                        level.Name = GetUniqueLevelName(document, preferredName);
+                        structuralLevels.Add(level);
+                    }
+
                     if (!columnType.IsActive)
                         columnType.Activate();
                     if (!beamType.IsActive)
                         beamType.Activate();
                     document.Regenerate();
 
-                    // Coloca una columna por cada cruce. El punto usa la elevación
-                    // del nivel inferior y el parámetro Top Level define su altura.
-                    foreach (double x in verticalGridPositions)
+                    // Cada tramo entre niveles consecutivos recibe una columna
+                    // en cada cruce de rejillas.
+                    for (int floorIndex = 0; floorIndex < request.CantidadPisos; floorIndex++)
                     {
-                        foreach (double y in horizontalGridPositions)
+                        Level lowerLevel = structuralLevels[floorIndex];
+                        Level upperLevel = structuralLevels[floorIndex + 1];
+                        foreach (double x in verticalGridPositions)
                         {
-                            XYZ basePoint = new XYZ(x, y, lowerLevel.Elevation);
-                            FamilyInstance column = document.Create.NewFamilyInstance(
-                                basePoint, columnType, lowerLevel, StructuralType.Column);
+                            foreach (double y in horizontalGridPositions)
+                            {
+                                XYZ basePoint = new XYZ(x, y, lowerLevel.Elevation);
+                                FamilyInstance column = document.Create.NewFamilyInstance(
+                                    basePoint, columnType, lowerLevel, StructuralType.Column);
 
-                            if (column == null)
-                                throw new InvalidOperationException("Revit no pudo crear una columna.");
+                                if (column == null)
+                                    throw new InvalidOperationException("Revit no pudo crear una columna.");
 
-                            SetRequiredLevel(column, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, lowerLevel.Id);
-                            SetRequiredLevel(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, upperLevel.Id);
-                            SetOptionalOffset(column, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM);
-                            SetOptionalOffset(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM);
-                            columnsCreated++;
+                                SetRequiredLevel(column, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, lowerLevel.Id);
+                                SetRequiredLevel(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, upperLevel.Id);
+                                SetOptionalOffset(column, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM);
+                                SetOptionalOffset(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM);
+                                columnsCreated++;
+                            }
                         }
                     }
 
-                    // El entramado se repite junto a las columnas, en ambos niveles.
-                    beamsCreated += CrearVigasEnNivel(
-                        document, beamType, lowerLevel, verticalGridPositions, horizontalGridPositions);
-                    beamsCreated += CrearVigasEnNivel(
-                        document, beamType, upperLevel, verticalGridPositions, horizontalGridPositions);
+                    // Las vigas ocupan todos los niveles, incluido el nivel base.
+                    foreach (Level level in structuralLevels)
+                    {
+                        beamsCreated += CrearVigasEnNivel(
+                            document, beamType, level, verticalGridPositions, horizontalGridPositions);
+                    }
 
                     transaction.Commit();
                 }
@@ -243,12 +258,14 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             TaskDialog.Show(
                 "Sistema estructural creado",
                 String.Format(
-                    "Columnas creadas: {0}{1}Vigas creadas: {2}{1}{1}Hay vigas en {3} y {4}. No se crearon suelos ni cimientos.",
-                    columnsCreated,
+                    "Niveles creados: {0}{1}Pisos estructurales: {2}{1}Columnas creadas: {3}{1}Vigas creadas: {4}{1}{1}Desde {5} hasta {6}. No se crearon suelos ni cimientos.",
+                    structuralLevels.Count,
                     Environment.NewLine,
+                    request.CantidadPisos,
+                    columnsCreated,
                     beamsCreated,
-                    lowerLevel.Name,
-                    upperLevel.Name));
+                    structuralLevels[0].Name,
+                    structuralLevels[structuralLevels.Count - 1].Name));
         }
 
         /// <summary>
@@ -295,18 +312,32 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return created;
         }
 
-        /// <summary>Busca un nivel por nombre, ignorando mayúsculas y espacios externos.</summary>
-        private static Level FindLevel(Document document, string levelName)
+        /// <summary>
+        /// Genera nombres no repetidos para que los niveles nuevos se distingan
+        /// de los que ya existan en el proyecto.
+        /// </summary>
+        private static string GetUniqueLevelName(Document document, string preferredName)
         {
-            if (String.IsNullOrWhiteSpace(levelName))
-                return null;
+            HashSet<string> existingNames = new HashSet<string>(
+                new FilteredElementCollector(document)
+                    .OfClass(typeof(Level))
+                    .Cast<Level>()
+                    .Select(level => level.Name),
+                StringComparer.CurrentCultureIgnoreCase);
 
-            string requestedName = levelName.Trim();
-            return new FilteredElementCollector(document)
-                .OfClass(typeof(Level))
-                .Cast<Level>()
-                .FirstOrDefault(level => String.Equals(
-                    level.Name, requestedName, StringComparison.CurrentCultureIgnoreCase));
+            if (!existingNames.Contains(preferredName))
+                return preferredName;
+
+            int suffix = 2;
+            string candidate;
+            do
+            {
+                candidate = preferredName + " (" + suffix + ")";
+                suffix++;
+            }
+            while (existingNames.Contains(candidate));
+
+            return candidate;
         }
 
         /// <summary>

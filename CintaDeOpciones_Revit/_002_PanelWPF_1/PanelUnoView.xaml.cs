@@ -29,8 +29,8 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
 
         private void PanelUnoView_Loaded(object sender, RoutedEventArgs e)
         {
-            // Se cargan los niveles al mostrar el panel; el botón permite refrescarlos
-            // si el documento cambia o se crean niveles durante la sesión.
+            // Se cargan los tipos estructurales al mostrar el panel; el botón
+            // permite refrescarlos si cambian las familias cargadas.
             SolicitarConfiguracion();
         }
 
@@ -43,29 +43,17 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
         {
             _requestHandler.EnqueueLoadStructuralSetup(configuracion => Dispatcher.BeginInvoke(new Action(() =>
             {
-                string nivelInferiorAnterior = NivelInferiorComboBox.SelectedItem as string;
-                string nivelSuperiorAnterior = NivelSuperiorComboBox.SelectedItem as string;
                 OpcionTipoEstructural columnaAnterior = TipoColumnaComboBox.SelectedItem as OpcionTipoEstructural;
                 OpcionTipoEstructural vigaAnterior = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
 
-                NivelInferiorComboBox.ItemsSource = configuracion.Niveles;
-                NivelSuperiorComboBox.ItemsSource = configuracion.Niveles;
                 TipoColumnaComboBox.ItemsSource = configuracion.TiposColumnas;
                 TipoVigaComboBox.ItemsSource = configuracion.TiposVigas;
 
-                NivelInferiorComboBox.SelectedItem = configuracion.Niveles.Contains(nivelInferiorAnterior)
-                    ? nivelInferiorAnterior
-                    : (configuracion.Niveles.Count > 0 ? configuracion.Niveles[0] : null);
-                NivelSuperiorComboBox.SelectedItem = configuracion.Niveles.Contains(nivelSuperiorAnterior)
-                    ? nivelSuperiorAnterior
-                    : (configuracion.Niveles.Count > 1 ? configuracion.Niveles[1] : null);
                 TipoColumnaComboBox.SelectedItem = BuscarTipo(configuracion.TiposColumnas, columnaAnterior)
                     ?? (configuracion.TiposColumnas.Count > 0 ? configuracion.TiposColumnas[0] : null);
                 TipoVigaComboBox.SelectedItem = BuscarTipo(configuracion.TiposVigas, vigaAnterior)
                     ?? (configuracion.TiposVigas.Count > 0 ? configuracion.TiposVigas[0] : null);
 
-                if (configuracion.Niveles.Count < 2)
-                    TaskDialog.Show("Sistema estructural", "El proyecto debe tener al menos dos niveles.");
                 if (configuracion.TiposColumnas.Count == 0 || configuracion.TiposVigas.Count == 0)
                     TaskDialog.Show("Sistema estructural", "Carga al proyecto al menos un tipo de columna y un tipo de viga.");
             })));
@@ -202,23 +190,28 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             return parsed && value > 0.0 && !Double.IsNaN(value) && !Double.IsInfinity(value);
         }
         /// <summary>
-        /// Valida los nombres de nivel y los transporta como datos; el handler
-        /// resuelve los niveles dentro del contexto de la API de Revit.
+        /// Valida la altura repetida, la cantidad de pisos y los tipos seleccionados.
         /// </summary>
         private void CrearSistemaEstructural_Click(object sender, RoutedEventArgs e)
         {
-            string nivelInferior = NivelInferiorComboBox.SelectedItem as string;
-            string nivelSuperior = NivelSuperiorComboBox.SelectedItem as string;
+            double alturaPisoMm;
+            int cantidadPisos;
             OpcionTipoEstructural tipoColumna = TipoColumnaComboBox.SelectedItem as OpcionTipoEstructural;
             OpcionTipoEstructural tipoViga = TipoVigaComboBox.SelectedItem as OpcionTipoEstructural;
 
-            if (String.IsNullOrWhiteSpace(nivelInferior)
-                || String.IsNullOrWhiteSpace(nivelSuperior)
-                || String.Equals(nivelInferior, nivelSuperior, StringComparison.CurrentCultureIgnoreCase))
+            if (!TryParsePositiveDouble(AlturaPisoTextBox.Text, out alturaPisoMm))
             {
                 TaskDialog.Show(
                     "Sistema estructural",
-                    "Selecciona dos niveles diferentes.");
+                    "Ingresa una altura entre niveles en milímetros que sea mayor que cero.");
+                return;
+            }
+
+            if (!Int32.TryParse(CantidadPisosTextBox.Text, NumberStyles.Integer,
+                    CultureInfo.CurrentCulture, out cantidadPisos)
+                || cantidadPisos < 1 || cantidadPisos > 50)
+            {
+                TaskDialog.Show("Sistema estructural", "Ingresa una cantidad de pisos entera entre 1 y 50.");
                 return;
             }
 
@@ -229,7 +222,7 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             }
 
             _requestHandler.EnqueueStructuralSystem(
-                nivelInferior, nivelSuperior, tipoColumna.UniqueId, tipoViga.UniqueId);
+                alturaPisoMm, cantidadPisos, tipoColumna.UniqueId, tipoViga.UniqueId);
         }
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {

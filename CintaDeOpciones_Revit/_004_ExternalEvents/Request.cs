@@ -30,8 +30,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         internal RequestId Id { get; private set; }
         internal IList<double> SeparacionesXmm { get; private set; }
         internal IList<double> SeparacionesYmm { get; private set; }
-        internal string NivelInferior { get; private set; }
-        internal string NivelSuperior { get; private set; }
+        internal double AlturaPisoMm { get; private set; }
+        internal int CantidadPisos { get; private set; }
         internal string TipoColumnaUniqueId { get; private set; }
         internal string TipoVigaUniqueId { get; private set; }
         internal Action<ConfiguracionSistemaEstructural> CallbackConfiguracion { get; private set; }
@@ -56,14 +56,14 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         }
 
         internal PendingRequest(
-            string nivelInferior,
-            string nivelSuperior,
+            double alturaPisoMm,
+            int cantidadPisos,
             string tipoColumnaUniqueId,
             string tipoVigaUniqueId)
         {
             Id = RequestId.CrearSistemaEstructural;
-            NivelInferior = nivelInferior;
-            NivelSuperior = nivelSuperior;
+            AlturaPisoMm = alturaPisoMm;
+            CantidadPisos = cantidadPisos;
             TipoColumnaUniqueId = tipoColumnaUniqueId;
             TipoVigaUniqueId = tipoVigaUniqueId;
         }

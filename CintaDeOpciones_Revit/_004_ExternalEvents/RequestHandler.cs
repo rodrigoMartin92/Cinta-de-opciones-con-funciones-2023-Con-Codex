@@ -34,13 +34,13 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         }
 
         internal void EnqueueStructuralSystem(
-            string lowerLevelName,
-            string upperLevelName,
+            double floorHeightMm,
+            int floorCount,
             string columnTypeUniqueId,
             string beamTypeUniqueId)
         {
             Enqueue(new PendingRequest(
-                lowerLevelName, upperLevelName, columnTypeUniqueId, beamTypeUniqueId));
+                floorHeightMm, floorCount, columnTypeUniqueId, beamTypeUniqueId));
         }
 
         /// <summary>Solicita niveles y tipos desde el contexto seguro de la API de Revit.</summary>
