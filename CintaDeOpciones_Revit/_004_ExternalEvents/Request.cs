@@ -1,8 +1,9 @@
-﻿namespace CintaDeOpciones_Revit._004_ExternalEvents
+using System;
+using System.Collections.Generic;
+
+namespace CintaDeOpciones_Revit._004_ExternalEvents
 {
-    /// <summary>
-    /// Identifica las acciones que los paneles WPF pueden solicitar.
-    /// </summary>
+    /// <summary>Acciones que los paneles WPF pueden solicitar a Revit.</summary>
     internal enum RequestId
     {
         None = 0,
@@ -15,12 +16,14 @@
         MostrarDialogoDePrueba = 7,
         AcotarColumnasAutomaticamente = 8,
         EtiquetarColumnas = 9,
-        CrearRejillaModular = 10
+        CrearRejillaModular = 10,
+        CrearSistemaEstructural = 11,
+        CargarConfiguracionSistemaEstructural = 12
     }
 
     /// <summary>
-    /// Solicitud inmutable que viaja desde WPF hasta RequestHandler.
-    /// Transporta valores simples; el acceso al modelo ocurre dentro de Revit.
+    /// Paquete inmutable que transporta una acción y, cuando hace falta, sus datos.
+    /// Las entradas de nivel se copian en WPF y se resuelven como objetos Revit en Execute.
     /// </summary>
     internal sealed class PendingRequest
     {
@@ -29,6 +32,11 @@
         internal int ModulosX { get; private set; }
         internal double SeparacionYmm { get; private set; }
         internal int ModulosY { get; private set; }
+        internal string NivelInferior { get; private set; }
+        internal string NivelSuperior { get; private set; }
+        internal string TipoColumnaUniqueId { get; private set; }
+        internal string TipoVigaUniqueId { get; private set; }
+        internal Action<ConfiguracionSistemaEstructural> CallbackConfiguracion { get; private set; }
 
         internal PendingRequest(RequestId id)
         {
@@ -42,6 +50,28 @@
             ModulosX = modulosX;
             SeparacionYmm = separacionYmm;
             ModulosY = modulosY;
+        }
+
+        internal PendingRequest(
+            string nivelInferior,
+            string nivelSuperior,
+            string tipoColumnaUniqueId,
+            string tipoVigaUniqueId)
+        {
+            Id = RequestId.CrearSistemaEstructural;
+            NivelInferior = nivelInferior;
+            NivelSuperior = nivelSuperior;
+            TipoColumnaUniqueId = tipoColumnaUniqueId;
+            TipoVigaUniqueId = tipoVigaUniqueId;
+        }
+
+        internal PendingRequest(Action<ConfiguracionSistemaEstructural> callbackConfiguracion)
+        {
+            if (callbackConfiguracion == null)
+                throw new ArgumentNullException("callbackConfiguracion");
+
+            Id = RequestId.CargarConfiguracionSistemaEstructural;
+            CallbackConfiguracion = callbackConfiguracion;
         }
     }
 }

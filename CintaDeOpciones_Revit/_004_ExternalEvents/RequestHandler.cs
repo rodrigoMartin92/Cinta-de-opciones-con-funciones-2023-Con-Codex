@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.DB;
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System;
 using System.Collections.Generic;
@@ -7,8 +7,8 @@ using CintaDeOpciones_Revit._005_Acciones_Revit;
 namespace CintaDeOpciones_Revit._004_ExternalEvents
 {
     /// <summary>
-    /// Receptor de solicitudes WPF. Revit llama Execute cuando procesa
-    /// ExternalEvent; aquí se despacha cada acción al grupo que la implementa.
+    /// Receptor de solicitudes del WPF. Revit ejecuta este handler cuando
+    /// procesa ExternalEvent; cada solicitud se envía a su clase de acción.
     /// </summary>
     internal sealed class RequestHandler : IExternalEventHandler
     {
@@ -20,20 +20,33 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         {
             if (externalEvent == null)
                 throw new ArgumentNullException("externalEvent");
-
             _externalEvent = externalEvent;
         }
 
-        /// <summary>Encola una acción sin parámetros adicionales.</summary>
         internal void Enqueue(RequestId requestId)
         {
             Enqueue(new PendingRequest(requestId));
         }
 
-        /// <summary>Encola los valores de entrada de la grilla modular.</summary>
         internal void EnqueueGrid(double spacingXmm, int modulesX, double spacingYmm, int modulesY)
         {
             Enqueue(new PendingRequest(spacingXmm, modulesX, spacingYmm, modulesY));
+        }
+
+        internal void EnqueueStructuralSystem(
+            string lowerLevelName,
+            string upperLevelName,
+            string columnTypeUniqueId,
+            string beamTypeUniqueId)
+        {
+            Enqueue(new PendingRequest(
+                lowerLevelName, upperLevelName, columnTypeUniqueId, beamTypeUniqueId));
+        }
+
+        /// <summary>Solicita niveles y tipos desde el contexto seguro de la API de Revit.</summary>
+        internal void EnqueueLoadStructuralSetup(Action<ConfiguracionSistemaEstructural> callback)
+        {
+            Enqueue(new PendingRequest(callback));
         }
 
         private void Enqueue(PendingRequest request)
@@ -48,7 +61,6 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                 _pendingRequests.Enqueue(request);
             }
 
-            // Revit ejecutará la cola cuando el contexto de su API esté disponible.
             _externalEvent.Raise();
         }
 
@@ -94,10 +106,6 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             }
         }
 
-        /// <summary>
-        /// El handler coordina el flujo; las clases Consulta/Creador realizan
-        /// el trabajo concreto con el documento.
-        /// </summary>
         private static void ExecuteRequest(PendingRequest request, UIApplication uiApplication)
         {
             Document document = uiApplication.ActiveUIDocument.Document;
@@ -144,13 +152,20 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                     CreadorRejillaModular.Ejecutar(uiApplication, request);
                     break;
 
+                case RequestId.CrearSistemaEstructural:
+                    CreadorSistemaEstructural.Ejecutar(uiApplication, request);
+                    break;
+
+                case RequestId.CargarConfiguracionSistemaEstructural:
+                    CreadorSistemaEstructural.CargarConfiguracion(uiApplication, request.CallbackConfiguracion);
+                    break;
+
                 case RequestId.MostrarDialogoDePrueba:
                     FuncionDePrueba.MostrarMensaje();
                     break;
 
                 default:
-                    throw new ArgumentOutOfRangeException(
-                        "request", request.Id, "Solicitud desconocida.");
+                    throw new ArgumentOutOfRangeException("request", request.Id, "Solicitud desconocida.");
             }
         }
     }

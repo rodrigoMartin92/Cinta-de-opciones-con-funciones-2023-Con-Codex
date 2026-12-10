@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -63,6 +63,7 @@
     <Compile Include="_000_Cinta_De_Opciones\RibbonBuilder.cs" />
     <Compile Include="_001_Paneles_WPF_Acoplables\DockablePaneIds.cs" />
     <Compile Include="_004_ExternalEvents\Request.cs" />
+    <Compile Include="_004_ExternalEvents\ConfiguracionSistemaEstructural.cs" />
     <Compile Include="_004_ExternalEvents\RequestHandler.cs" />
     <Compile Include="_005_Acciones_Revit\ConsultaCategorias.cs" />
     <Compile Include="_002_PanelWPF_1\TogglePanelUnoCommand.cs" />
@@ -83,6 +84,7 @@
     <Compile Include="_005_Acciones_Revit\AcotadorColumnasAutomatico.cs" />
     <Compile Include="_005_Acciones_Revit\EtiquetadorColumnas.cs" />
     <Compile Include="_005_Acciones_Revit\CreadorRejillaModular.cs" />
+    <Compile Include="_005_Acciones_Revit\CreadorSistemaEstructural.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarAlmacenamientoSeleccionCommand.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarResumenCategoriasCommand.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarElementosEnOrigenCommand.cs" />
@@ -129,3 +131,4 @@ if exist "$(RevitAddinsPath)" copy "$(ProjectDir)$(OutputPath)*.dll" "$(RevitAdd
   </Target>
   -->
 </Project>
+

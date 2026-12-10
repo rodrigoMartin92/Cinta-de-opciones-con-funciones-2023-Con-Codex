@@ -1,4 +1,4 @@
-﻿<Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
+<Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -77,6 +77,33 @@
             <Button Content="Crear rejilla modular"
                     MinHeight="40" Margin="0,0,0,14" Padding="6,3"
                     Click="CrearRejillaModular_Click" />
+            <TextBlock Text="Sistema estructural (un piso)" FontWeight="Bold" Margin="0,0,0,6" />
+            <TextBlock Text="Usa solo las rejillas seleccionadas; si no hay ninguna, te pedirá seleccionarlas. Las columnas conectan ambos niveles y las vigas se crean en los dos."
+                       TextWrapping="Wrap" Margin="0,0,0,8" />
+            <Button Content="Actualizar niveles y tipos cargados"
+                    MinHeight="30" Margin="0,0,0,8"
+                    Click="ActualizarConfiguracion_Click" />
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                    <TextBlock Text="Nivel inferior" />
+                    <ComboBox x:Name="NivelInferiorComboBox" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                    <TextBlock Text="Nivel superior" />
+                    <ComboBox x:Name="NivelSuperiorComboBox" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="Tipo de columna" />
+            <ComboBox x:Name="TipoColumnaComboBox" Margin="0,2,0,8" />
+            <TextBlock Text="Tipo de viga" />
+            <ComboBox x:Name="TipoVigaComboBox" Margin="0,2,0,8" />
+            <Button Content="Crear sistema estructural de un piso"
+                    MinHeight="44" Margin="0,0,0,14" Padding="6,3"
+                    Click="CrearSistemaEstructural_Click" />
             <TextBlock Text="Pruebas de API" FontWeight="Bold" Margin="0,0,0,6" />
             <Button Content="Mostrar diálogo de prueba"
                     MinHeight="34" Margin="0,0,0,8"
@@ -84,3 +111,4 @@
         </StackPanel>
     </ScrollViewer>
 </Page>
+
