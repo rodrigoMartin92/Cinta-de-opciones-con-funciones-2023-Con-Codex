@@ -1,0 +1,35 @@
+﻿using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+using System;
+using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
+
+namespace CintaDeOpciones_Revit._008_PanelWPF_0
+{
+    /// <summary>Comando de cinta que alterna la visibilidad del panel 0 (inspector).</summary>
+    [Transaction(TransactionMode.Manual)]
+    public class TogglePanelCeroCommand : IExternalCommand
+    {
+        public Result Execute(
+            ExternalCommandData commandData,
+            ref string message,
+            ElementSet elements)
+        {
+            try
+            {
+                DockablePaneId id = new DockablePaneId(DockablePaneIds.PanelCero);
+                DockablePane pane = commandData.Application.GetDockablePane(id);
+                if (pane.IsShown())
+                    pane.Hide();
+                else
+                    pane.Show();
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                message = ex.ToString();
+                return Result.Failed;
+            }
+        }
+    }
+}

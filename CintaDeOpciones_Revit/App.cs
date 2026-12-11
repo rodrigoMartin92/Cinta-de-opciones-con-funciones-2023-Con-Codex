@@ -9,6 +9,7 @@ using CintaDeOpciones_Revit._003_PanelWPF_2;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._006_PanelWPF_3;
 using CintaDeOpciones_Revit._007_PanelWPF_4;
+using CintaDeOpciones_Revit._008_PanelWPF_0;
 
 namespace CintaDeOpciones_Revit
 {
@@ -20,6 +21,7 @@ namespace CintaDeOpciones_Revit
     {
         private ExternalEvent _externalEvent;
         private RequestHandler _requestHandler;
+        private PanelCeroView _panelCero;
         private PanelUnoView _panelUno;
         private PanelDosView _panelDos;
         private PanelTresView _panelTres;
@@ -41,10 +43,17 @@ namespace CintaDeOpciones_Revit
 
                 // Cada panel es a la vez su contenido WPF y su proveedor de
                 // configuración para el sistema de acoplamiento de Revit.
+                _panelCero = new PanelCeroView(_requestHandler);
                 _panelUno = new PanelUnoView(_requestHandler);
                 _panelDos = new PanelDosView(_requestHandler);
                 _panelTres = new PanelTresView(_requestHandler);
                 _panelCuatro = new PanelCuatroView(_requestHandler);
+
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelCero,
+                    DockablePaneIds.PanelCeroTitle,
+                    _panelCero);
 
                 RegisterPane(
                     application,
@@ -83,6 +92,7 @@ namespace CintaDeOpciones_Revit
             catch (Exception ex)
             {
                 DisposeExternalEvent();
+                _panelCero = null;
                 _panelUno = null;
                 _panelDos = null;
                 _panelTres = null;
@@ -102,7 +112,8 @@ namespace CintaDeOpciones_Revit
             application.ControlledApplication.DocumentChanged -= OnDocumentChanged;
             application.ViewActivated -= OnViewActivated;
             DisposeExternalEvent();
-            _panelUno = null;
+            _panelCero = null;
+                _panelUno = null;
             _panelDos = null;
                 _panelTres = null;
                 _panelCuatro = null;

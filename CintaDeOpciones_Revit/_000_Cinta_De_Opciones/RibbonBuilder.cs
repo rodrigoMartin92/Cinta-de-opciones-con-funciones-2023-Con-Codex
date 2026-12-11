@@ -8,6 +8,7 @@ using CintaDeOpciones_Revit._002_PanelWPF_1;
 using CintaDeOpciones_Revit._003_PanelWPF_2;
 using CintaDeOpciones_Revit._006_PanelWPF_3;
 using CintaDeOpciones_Revit._007_PanelWPF_4;
+using CintaDeOpciones_Revit._008_PanelWPF_0;
 
 namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
 {
@@ -26,6 +27,14 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
             RibbonPanel panelUno = application.CreateRibbonPanel(TabName, "Panel 1");
             RibbonPanel panelDos = application.CreateRibbonPanel(TabName, "Panel 2");
             string assemblyPath = Assembly.GetExecutingAssembly().Location;
+
+            AddPanelButton(
+                panelUno,
+                "MostrarPanelCero",
+                "Panel WPF 0",
+                assemblyPath,
+                typeof(TogglePanelCeroCommand).FullName,
+                "iconA0.png");
 
             AddPanelButton(
                 panelUno,

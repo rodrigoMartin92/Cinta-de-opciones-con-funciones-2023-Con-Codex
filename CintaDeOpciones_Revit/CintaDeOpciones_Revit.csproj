@@ -83,6 +83,11 @@
     <Compile Include="_007_PanelWPF_4\PanelCuatroView.xaml.cs">
       <DependentUpon>PanelCuatroView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="_008_PanelWPF_0\TogglePanelCeroCommand.cs" />
+    <Compile Include="_008_PanelWPF_0\PanelCeroView.xaml.cs">
+      <DependentUpon>PanelCeroView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="_005_Acciones_Revit\InspectorObjetos.cs" />
     <Compile Include="_005_Acciones_Revit\ActivacionFuncionesExternas.cs" />
     <Compile Include="_005_Acciones_Revit\FiltroDeSeleccionDeCategoriaMultiple.cs" />
     <Compile Include="_005_Acciones_Revit\FuncionDePrueba.cs" />
@@ -131,6 +136,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="_007_PanelWPF_4\PanelCuatroView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="_008_PanelWPF_0\PanelCeroView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

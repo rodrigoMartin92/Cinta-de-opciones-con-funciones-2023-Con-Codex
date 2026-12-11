@@ -1,0 +1,80 @@
+﻿<Page x:Class="CintaDeOpciones_Revit._008_PanelWPF_0.PanelCeroView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="1000"
+      d:DesignWidth="400"
+      Background="White">
+    <!--
+        Panel 0: inspector de objetos de la API (idea inspirada en RevitLookup,
+        implementación propia). Misma disposición vertical y ancho adaptativo
+        que los demás paneles.
+    -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12">
+            <TextBlock Text="Inspector de la API"
+                       FontSize="18" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Margin="0,0,0,6" />
+            <TextBlock Text="Elegí qué inspeccionar. Doble clic en una fila con → para entrar en ese objeto; Atrás vuelve al anterior."
+                       TextWrapping="Wrap" Margin="0,0,0,12" />
+
+            <!-- Puntos de partida -->
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <Button Content="Selección" MinHeight="30" Margin="0,0,4,6" Click="BtnSeleccion_Click" />
+                <Button Content="Vista activa" MinHeight="30" Margin="4,0,0,6" Click="BtnVistaActiva_Click" />
+                <Button Content="Documento" MinHeight="30" Margin="0,0,4,0" Click="BtnDocumento_Click" />
+                <Button Content="Aplicación" MinHeight="30" Margin="4,0,0,0" Click="BtnAplicacion_Click" />
+            </UniformGrid>
+
+            <!-- Navegación -->
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BtnAtras" Grid.Column="0" Content="← Atrás" MinHeight="28" IsEnabled="False" Click="BtnAtras_Click" />
+                <Button x:Name="BtnActualizar" Grid.Column="2" Content="Actualizar" MinHeight="28" IsEnabled="False" Click="BtnActualizar_Click" />
+            </Grid>
+
+            <TextBlock x:Name="TxtRuta" Text="" TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,4" />
+            <TextBlock x:Name="TxtTitulo" Text="Nada inspeccionado todavía." FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock x:Name="TxtSubtitulo" Text="" TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,8" />
+            <TextBlock x:Name="TxtEstado" Text="" TextWrapping="Wrap" Foreground="Firebrick" Margin="0,0,0,8" />
+
+            <TextBlock Text="Buscar por nombre" Margin="0,0,0,4" />
+            <TextBox x:Name="TxtBuscar" MinHeight="24" VerticalContentAlignment="Center" Margin="0,0,0,12"
+                     TextChanged="TxtBuscar_TextChanged" />
+
+            <!-- Parámetros (solo para elementos) -->
+            <TextBlock x:Name="TxtTituloParametros" Text="Parámetros" FontWeight="Bold" Margin="0,0,0,6" />
+            <ListView x:Name="LstParametros" Height="260" Margin="0,0,0,12"
+                      MouseDoubleClick="Lista_MouseDoubleClick">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="Nombre" Width="140" DisplayMemberBinding="{Binding Nombre}" />
+                        <GridViewColumn Header="Valor" Width="140" DisplayMemberBinding="{Binding Valor}" />
+                        <GridViewColumn Header="Almac." Width="70" DisplayMemberBinding="{Binding Almacenamiento}" />
+                        <GridViewColumn Header="Origen" Width="65" DisplayMemberBinding="{Binding Origen}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <!-- Propiedades, métodos Get...() e ítems de colecciones -->
+            <TextBlock Text="Propiedades y métodos" FontWeight="Bold" Margin="0,0,0,6" />
+            <ListView x:Name="LstPropiedades" Height="360"
+                      MouseDoubleClick="Lista_MouseDoubleClick">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="" Width="22" DisplayMemberBinding="{Binding Flecha}" />
+                        <GridViewColumn Header="Nombre" Width="140" DisplayMemberBinding="{Binding Nombre}" />
+                        <GridViewColumn Header="Valor" Width="160" DisplayMemberBinding="{Binding Valor}" />
+                        <GridViewColumn Header="Tipo" Width="100" DisplayMemberBinding="{Binding Tipo}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
