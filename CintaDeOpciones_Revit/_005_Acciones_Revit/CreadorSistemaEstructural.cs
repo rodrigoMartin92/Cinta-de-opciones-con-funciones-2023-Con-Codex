@@ -22,6 +22,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         private const double ToleranciaDuplicados = 0.001;
         private const int MaximoCruces = 500;
         private const int MaximoPisos = 50;
+        // Largo máximo de cada tramo recto de muro cortina sobre un arco.
+        private const double LargoTramoMuroCortinaMm = 1000.0;
 
         /// <summary>
         /// Recoge los tipos cargados de columnas y vigas. Se llama desde
@@ -193,14 +195,13 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
 
             // Con contorno, las líneas dibujadas definen la forma del edificio.
             // Se aceptan las preseleccionadas o se piden después de las rejillas.
-            IList<XYZ> contour = null;
+            IList<BordeContorno> contour = null;
             if (request.UsarContorno)
             {
-                List<Line> contourLines = preselection
-                    .OfType<CurveElement>()
-                    .Where(curveElement => curveElement is ModelCurve || curveElement is DetailCurve)
-                    .Select(curveElement => curveElement.GeometryCurve as Line)
-                    .Where(line => line != null)
+                LineaContornoSelectionFilter contourFilter = new LineaContornoSelectionFilter();
+                List<Curve> contourLines = preselection
+                    .Where(element => contourFilter.AllowElement(element))
+                    .Select(element => ((CurveElement)element).GeometryCurve)
                     .ToList();
 
                 if (contourLines.Count == 0)
@@ -209,14 +210,13 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     {
                         IList<Reference> pickedLines = uiDocument.Selection.PickObjects(
                             ObjectType.Element,
-                            new LineaContornoSelectionFilter(),
-                            "Selecciona las líneas rectas que forman el contorno del edificio y pulsa Finalizar.");
+                            contourFilter,
+                            "Selecciona las líneas rectas y arcos que forman el contorno del edificio y pulsa Finalizar.");
 
                         contourLines = pickedLines
-                            .Select(reference => document.GetElement(reference.ElementId) as CurveElement)
-                            .Where(curveElement => curveElement != null)
-                            .Select(curveElement => curveElement.GeometryCurve as Line)
-                            .Where(line => line != null)
+                            .Select(reference => document.GetElement(reference.ElementId))
+                            .Where(element => contourFilter.AllowElement(element))
+                            .Select(element => ((CurveElement)element).GeometryCurve)
                             .ToList();
                     }
                     catch (Autodesk.Revit.Exceptions.OperationCanceledException)
@@ -257,7 +257,15 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             int totalColumnCount = columnCount * floorCount;
             int supportColumnCount = request.CrearCimientos ? columnCount : 0;
             int totalBeamCount = beamsPerLevel * (floorCount + 1);
-            int wallsPerFloor = contour == null ? 4 : contour.Count;
+            // Un muro cortina sobre un arco sale como un único paño plano si el
+            // tipo no tiene rejilla. Para aparentar la curva, cada arco se
+            // divide en muros rectos de como máximo LargoTramoMuroCortinaMm.
+            double curvedWallSegmentLength = wallType.Kind == WallKind.Curtain
+                ? UnitUtils.ConvertToInternalUnits(LargoTramoMuroCortinaMm, UnitTypeId.Millimeters)
+                : 0.0;
+            int wallsPerFloor = contour == null
+                ? 4
+                : GeometriaContorno.CrearCurvasMuros(contour, 0.0, curvedWallSegmentLength).Count;
             int totalWallCount = floorCount * wallsPerFloor;
             int footingCount = request.CrearCimientos ? columnCount : 0;
             int floorsPerLevel = contour == null
@@ -454,10 +462,11 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                         Level upperLevel = structuralLevels[floorIndex + 1];
                         double wallHeight = upperLevel.Elevation - lowerLevel.Elevation;
 
-                        IList<Line> baselines = contour == null
-                            ? CreatePerimeterLines(footprint, lowerLevel.Elevation)
-                            : GeometriaContorno.CrearLineasContorno(contour, lowerLevel.Elevation);
-                        foreach (Line baseline in baselines)
+                        IList<Curve> baselines = contour == null
+                            ? CreatePerimeterLines(footprint, lowerLevel.Elevation).Cast<Curve>().ToList()
+                            : GeometriaContorno.CrearCurvasMuros(
+                                contour, lowerLevel.Elevation, curvedWallSegmentLength);
+                        foreach (Curve baseline in baselines)
                         {
                             Wall wall = Wall.Create(
                                 document,
@@ -582,10 +591,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             int created = 0;
             foreach (TramoPlanta segment in beamSegments)
             {
-                XYZ start = new XYZ(segment.Inicio.X, segment.Inicio.Y, level.Elevation);
-                XYZ end = new XYZ(segment.Fin.X, segment.Fin.Y, level.Elevation);
                 FamilyInstance beam = document.Create.NewFamilyInstance(
-                    Line.CreateBound(start, end), beamType, level, StructuralType.Beam);
+                    segment.CrearCurva(level.Elevation), beamType, level, StructuralType.Beam);
                 if (beam == null)
                     throw new InvalidOperationException("Revit no pudo crear una viga.");
                 created++;
@@ -701,30 +708,41 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return floorType != null && !floorType.IsFoundationSlab ? floorType : null;
         }
 
-        /// <summary>Lista tipos básicos, compatibles con la creación rectangular de muros.</summary>
+        /// <summary>
+        /// Lista tipos de muro básicos y muros cortina. Primero los básicos y
+        /// después los cortina, con un prefijo para distinguirlos en el ComboBox.
+        /// </summary>
         private static IList<OpcionTipoEstructural> GetWallTypeOptions(Document document)
         {
             return new FilteredElementCollector(document)
                 .OfClass(typeof(WallType))
                 .Cast<WallType>()
-                .Where(wallType => wallType.Kind == WallKind.Basic)
-                .OrderBy(wallType => wallType.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Where(IsSupportedWallKind)
+                .OrderBy(wallType => wallType.Kind == WallKind.Curtain ? 1 : 0)
+                .ThenBy(wallType => wallType.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(wallType => new OpcionTipoEstructural
                 {
                     UniqueId = wallType.UniqueId,
-                    NombreVisible = wallType.Name
+                    NombreVisible = wallType.Kind == WallKind.Curtain
+                        ? "Muro cortina: " + wallType.Name
+                        : wallType.Name
                 })
                 .ToList();
         }
 
-        /// <summary>Recupera el tipo básico de muro seleccionado en el panel.</summary>
+        private static bool IsSupportedWallKind(WallType wallType)
+        {
+            return wallType.Kind == WallKind.Basic || wallType.Kind == WallKind.Curtain;
+        }
+
+        /// <summary>Recupera el tipo de muro (básico o cortina) seleccionado en el panel.</summary>
         private static WallType ResolveWallType(Document document, string uniqueId)
         {
             if (String.IsNullOrWhiteSpace(uniqueId))
                 return null;
 
             WallType wallType = document.GetElement(uniqueId) as WallType;
-            return wallType != null && wallType.Kind == WallKind.Basic ? wallType : null;
+            return wallType != null && IsSupportedWallKind(wallType) ? wallType : null;
         }
 
         /// <summary>

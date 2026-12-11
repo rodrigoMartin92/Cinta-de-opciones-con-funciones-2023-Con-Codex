@@ -95,7 +95,7 @@
             <ComboBox x:Name="TipoVigaComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de suelo (uno por nivel, incluido el 0)" TextWrapping="Wrap" />
             <ComboBox x:Name="TipoSueloComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Tipo de muro (perímetro de cada piso)" TextWrapping="Wrap" />
+            <TextBlock Text="Tipo de muro (perímetro de cada piso; incluye muros cortina)" TextWrapping="Wrap" />
             <ComboBox x:Name="TipoMuroComboBox" Margin="0,2,0,8" />
             <TextBlock Text="Tipo de cimiento (uno bajo cada columna inferior)" />
             <ComboBox x:Name="TipoCimientoComboBox" Margin="0,2,0,8" />
@@ -107,7 +107,7 @@
             <CheckBox x:Name="CrearSueloNivelBaseCheckBox" Content="Crear suelo en el nivel inicial"
                       IsChecked="True" Margin="0,0,0,6" />
             <CheckBox x:Name="UsarContornoCheckBox" Margin="0,0,0,8"
-                      ToolTip="Después de las rejillas, selecciona líneas rectas de modelo o de detalle que formen una figura cerrada. Muros y suelos siguen ese contorno; las columnas van en los cruces interiores, en los cruces de las rejillas con el contorno y en sus esquinas.">
+                      ToolTip="Después de las rejillas, selecciona líneas rectas o arcos de modelo o de detalle que formen una figura cerrada. Muros, suelos y vigas de borde siguen ese contorno, también en las curvas; las columnas van en los cruces interiores, en los cruces de las rejillas con el contorno y en sus esquinas.">
                 <TextBlock Text="Usar contorno dibujado con líneas (forma del edificio)" TextWrapping="Wrap" />
             </CheckBox>
             <Button Content="Crear sistema estructural de varios pisos"

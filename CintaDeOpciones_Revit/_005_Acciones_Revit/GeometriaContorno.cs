@@ -7,16 +7,36 @@ using System.Linq;
 
 namespace CintaDeOpciones_Revit._005_Acciones_Revit
 {
-    /// <summary>Tramo recto horizontal entre dos puntos de planta (Z = 0).</summary>
+    /// <summary>
+    /// Tramo horizontal entre dos puntos de planta (Z = 0). Si Medio no es
+    /// null, el tramo es un arco que pasa por ese punto; si no, es recto.
+    /// </summary>
     internal sealed class TramoPlanta
     {
         internal XYZ Inicio { get; private set; }
         internal XYZ Fin { get; private set; }
+        internal XYZ Medio { get; private set; }
 
         internal TramoPlanta(XYZ inicio, XYZ fin)
+            : this(inicio, fin, null)
+        {
+        }
+
+        internal TramoPlanta(XYZ inicio, XYZ fin, XYZ medio)
         {
             Inicio = inicio;
             Fin = fin;
+            Medio = medio;
+        }
+
+        /// <summary>Crea la curva de Revit (recta o arco) a la cota indicada.</summary>
+        internal Curve CrearCurva(double cota)
+        {
+            XYZ inicio = new XYZ(Inicio.X, Inicio.Y, cota);
+            XYZ fin = new XYZ(Fin.X, Fin.Y, cota);
+            if (Medio == null)
+                return Line.CreateBound(inicio, fin);
+            return Arc.Create(inicio, fin, new XYZ(Medio.X, Medio.Y, cota));
         }
     }
 
@@ -37,6 +57,188 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
     }
 
     /// <summary>
+    /// Un lado del contorno en planta: recto o arco de circunferencia.
+    /// Los arcos se describen por centro, radio, ángulo inicial y barrido con
+    /// signo (positivo = antihorario), para poder calcular cruces exactos.
+    /// </summary>
+    internal sealed class BordeContorno
+    {
+        private const double PasoAngularTeselado = Math.PI / 36.0; // 5 grados
+
+        internal XYZ Inicio { get; private set; }
+        internal XYZ Fin { get; private set; }
+        internal bool EsArco { get; private set; }
+        internal XYZ Centro { get; private set; }
+        internal double Radio { get; private set; }
+        internal double AnguloInicio { get; private set; }
+        internal double Barrido { get; private set; }
+
+        private BordeContorno()
+        {
+        }
+
+        internal static BordeContorno CrearRecto(XYZ inicio, XYZ fin)
+        {
+            return new BordeContorno { Inicio = inicio, Fin = fin };
+        }
+
+        /// <summary>
+        /// Arco que pasa por tres puntos. Si los puntos están alineados,
+        /// devuelve un borde recto.
+        /// </summary>
+        internal static BordeContorno CrearArco(XYZ inicio, XYZ medio, XYZ fin)
+        {
+            double ax = inicio.X, ay = inicio.Y;
+            double bx = medio.X, by = medio.Y;
+            double cx = fin.X, cy = fin.Y;
+            double d = 2.0 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+            double escala = Math.Max(inicio.DistanceTo(fin), 1e-9);
+            if (Math.Abs(d) < 1e-9 * escala * escala)
+                return CrearRecto(inicio, fin);
+
+            double a2 = ax * ax + ay * ay;
+            double b2 = bx * bx + by * by;
+            double c2 = cx * cx + cy * cy;
+            XYZ centro = new XYZ(
+                (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d,
+                (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d,
+                0.0);
+
+            double anguloInicio = Angulo(centro, inicio);
+            double haciaFin = Normalizar(Angulo(centro, fin) - anguloInicio);
+            double haciaMedio = Normalizar(Angulo(centro, medio) - anguloInicio);
+            double barrido = haciaMedio < haciaFin ? haciaFin : -(2.0 * Math.PI - haciaFin);
+
+            return new BordeContorno
+            {
+                Inicio = inicio,
+                Fin = fin,
+                EsArco = true,
+                Centro = centro,
+                Radio = centro.DistanceTo(inicio),
+                AnguloInicio = anguloInicio,
+                Barrido = barrido
+            };
+        }
+
+        /// <summary>Longitud del borde: recta o desarrollo del arco.</summary>
+        internal double Largo
+        {
+            get { return EsArco ? Math.Abs(Barrido) * Radio : Inicio.DistanceTo(Fin); }
+        }
+
+        internal BordeContorno Invertir()
+        {
+            if (!EsArco)
+                return CrearRecto(Fin, Inicio);
+            return CrearArco(Fin, PuntoEn(0.5), Inicio);
+        }
+
+        /// <summary>Punto del borde para un parámetro entre 0 (inicio) y 1 (fin).</summary>
+        internal XYZ PuntoEn(double t)
+        {
+            if (!EsArco)
+                return Inicio + (Fin - Inicio) * t;
+
+            double angulo = AnguloInicio + Barrido * t;
+            return new XYZ(
+                Centro.X + Radio * Math.Cos(angulo),
+                Centro.Y + Radio * Math.Sin(angulo),
+                0.0);
+        }
+
+        /// <summary>
+        /// Parámetro (0 a 1) del punto del borde más cercano a un punto dado.
+        /// </summary>
+        internal double ParametroDe(XYZ punto)
+        {
+            if (!EsArco)
+            {
+                XYZ ab = Fin - Inicio;
+                double largo2 = ab.DotProduct(ab);
+                if (largo2 < 1e-12)
+                    return 0.0;
+                return Math.Max(0.0, Math.Min(1.0, (punto - Inicio).DotProduct(ab) / largo2));
+            }
+
+            double desplazamiento = Angulo(Centro, punto) - AnguloInicio;
+            double t = Barrido > 0
+                ? Normalizar(desplazamiento) / Barrido
+                : Normalizar(-desplazamiento) / -Barrido;
+            if (t <= 1.0)
+                return t;
+
+            // Fuera del arco: se queda con el extremo más cercano.
+            return punto.DistanceTo(Inicio) <= punto.DistanceTo(Fin) ? 0.0 : 1.0;
+        }
+
+        internal double DistanciaA(XYZ punto)
+        {
+            return punto.DistanceTo(PuntoEn(ParametroDe(punto)));
+        }
+
+        /// <summary>Parámetros donde una recta x = constante o y = constante corta el borde.</summary>
+        internal IEnumerable<double> CortesConEje(double valor, bool ejeVertical)
+        {
+            const double tolerancia = 1e-9;
+            if (!EsArco)
+            {
+                double inicio = ejeVertical ? Inicio.X : Inicio.Y;
+                double fin = ejeVertical ? Fin.X : Fin.Y;
+                if (Math.Abs(fin - inicio) <= tolerancia)
+                    yield break;
+
+                double t = (valor - inicio) / (fin - inicio);
+                if (t >= -tolerancia && t <= 1.0 + tolerancia)
+                    yield return Math.Max(0.0, Math.Min(1.0, t));
+                yield break;
+            }
+
+            double distanciaAlCentro = valor - (ejeVertical ? Centro.X : Centro.Y);
+            if (Math.Abs(distanciaAlCentro) > Radio)
+                yield break;
+
+            double otro = Math.Sqrt(Math.Max(0.0, Radio * Radio - distanciaAlCentro * distanciaAlCentro));
+            foreach (double signo in new[] { 1.0, -1.0 })
+            {
+                XYZ punto = ejeVertical
+                    ? new XYZ(valor, Centro.Y + signo * otro, 0.0)
+                    : new XYZ(Centro.X + signo * otro, valor, 0.0);
+                double t = ParametroDe(punto);
+                if (PuntoEn(t).DistanceTo(punto) < 1e-6)
+                    yield return t;
+            }
+        }
+
+        /// <summary>Puntos para aproximar el borde con tramos rectos (sin el punto final).</summary>
+        internal IEnumerable<XYZ> PuntosTeselados()
+        {
+            if (!EsArco)
+            {
+                yield return Inicio;
+                yield break;
+            }
+
+            int divisiones = Math.Max(4, (int)Math.Ceiling(Math.Abs(Barrido) / PasoAngularTeselado));
+            for (int index = 0; index < divisiones; index++)
+                yield return PuntoEn((double)index / divisiones);
+        }
+
+        private static double Angulo(XYZ centro, XYZ punto)
+        {
+            return Math.Atan2(punto.Y - centro.Y, punto.X - centro.X);
+        }
+
+        /// <summary>Lleva un ángulo al rango [0, 2π).</summary>
+        private static double Normalizar(double angulo)
+        {
+            double vuelta = 2.0 * Math.PI;
+            angulo %= vuelta;
+            return angulo < 0 ? angulo + vuelta : angulo;
+        }
+    }
+
+    /// <summary>
     /// Geometría en planta del sistema estructural. No crea elementos de Revit:
     /// solo calcula puntos y tramos, así la lógica se puede revisar por separado.
     /// </summary>
@@ -46,7 +248,6 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         private const double ToleranciaUnionLineas = 0.01;
         // Distancia para decidir que un punto está sobre el contorno (~1,5 mm).
         private const double ToleranciaBorde = 0.005;
-        private const double ToleranciaNumerica = 1e-9;
         // Dos columnas más cercanas que esto se fusionan en una sola.
         private const double DistanciaFusionColumnasMm = 50.0;
 
@@ -93,129 +294,122 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         }
 
         /// <summary>
-        /// Ordena las líneas dibujadas en un polígono cerrado. Devuelve los
-        /// vértices en sentido antihorario, sin vértices intermedios colineales.
+        /// Ordena las líneas y arcos dibujados en una figura cerrada. Devuelve
+        /// los bordes en sentido antihorario, uniendo rectas consecutivas alineadas.
         /// Lanza InvalidOperationException con un mensaje pensado para el usuario.
         /// </summary>
-        internal static IList<XYZ> CrearContornoCerrado(IList<Line> lineas)
+        internal static IList<BordeContorno> CrearContornoCerrado(IList<Curve> curvas)
         {
-            if (lineas == null || lineas.Count < 3)
-                throw new InvalidOperationException("El contorno necesita al menos tres líneas rectas.");
+            if (curvas == null || curvas.Count == 0)
+                throw new InvalidOperationException("No se seleccionaron líneas para el contorno.");
 
-            List<XYZ[]> segmentos = lineas
-                .Select(linea => new[] { Aplanar(linea.GetEndPoint(0)), Aplanar(linea.GetEndPoint(1)) })
-                .ToList();
+            List<BordeContorno> piezas = curvas.Select(CrearBorde).ToList();
+            if (piezas.Count < 2 || (piezas.Count == 2 && piezas.All(pieza => !pieza.EsArco)))
+                throw new InvalidOperationException("El contorno necesita al menos tres líneas, o arcos que cierren una figura.");
 
-            bool[] usados = new bool[segmentos.Count];
-            usados[0] = true;
-            List<XYZ> vertices = new List<XYZ> { segmentos[0][0] };
-            XYZ actual = segmentos[0][1];
+            bool[] usadas = new bool[piezas.Count];
+            usadas[0] = true;
+            List<BordeContorno> bordes = new List<BordeContorno> { piezas[0] };
+            XYZ inicioFigura = piezas[0].Inicio;
+            XYZ actual = piezas[0].Fin;
 
-            for (int paso = 1; paso < segmentos.Count; paso++)
+            for (int paso = 1; paso < piezas.Count; paso++)
             {
-                if (actual.DistanceTo(vertices[0]) < ToleranciaUnionLineas)
+                if (actual.DistanceTo(inicioFigura) < ToleranciaUnionLineas)
                 {
                     throw new InvalidOperationException(
                         "Las líneas forman una figura cerrada pero sobran líneas. Selecciona solo las del contorno exterior.");
                 }
 
-                int encontrado = -1;
-                bool invertido = false;
-                for (int index = 0; index < segmentos.Count; index++)
+                int encontrada = -1;
+                bool invertida = false;
+                for (int index = 0; index < piezas.Count; index++)
                 {
-                    if (usados[index])
+                    if (usadas[index])
                         continue;
 
-                    bool tocaInicio = segmentos[index][0].DistanceTo(actual) < ToleranciaUnionLineas;
-                    bool tocaFin = segmentos[index][1].DistanceTo(actual) < ToleranciaUnionLineas;
+                    bool tocaInicio = piezas[index].Inicio.DistanceTo(actual) < ToleranciaUnionLineas;
+                    bool tocaFin = piezas[index].Fin.DistanceTo(actual) < ToleranciaUnionLineas;
                     if (!tocaInicio && !tocaFin)
                         continue;
 
-                    if (encontrado != -1)
+                    if (encontrada != -1)
                     {
                         throw new InvalidOperationException(
                             "Más de dos líneas se tocan en el punto " + FormatearPunto(actual)
                             + ". El contorno debe ser una sola figura cerrada, sin ramas.");
                     }
 
-                    encontrado = index;
-                    invertido = !tocaInicio;
+                    encontrada = index;
+                    invertida = !tocaInicio;
                 }
 
-                if (encontrado == -1)
+                if (encontrada == -1)
                 {
                     throw new InvalidOperationException(
                         "Las líneas no forman una figura cerrada: hay un extremo suelto cerca de "
                         + FormatearPunto(actual) + ".");
                 }
 
-                vertices.Add(actual);
-                usados[encontrado] = true;
-                actual = invertido ? segmentos[encontrado][0] : segmentos[encontrado][1];
+                usadas[encontrada] = true;
+                BordeContorno siguiente = invertida ? piezas[encontrada].Invertir() : piezas[encontrada];
+                bordes.Add(siguiente);
+                actual = siguiente.Fin;
             }
 
-            if (actual.DistanceTo(vertices[0]) >= ToleranciaUnionLineas)
+            if (actual.DistanceTo(inicioFigura) >= ToleranciaUnionLineas)
             {
                 throw new InvalidOperationException(
                     "Las líneas no forman una figura cerrada: el último extremo no vuelve al punto inicial "
-                    + FormatearPunto(vertices[0]) + ".");
+                    + FormatearPunto(inicioFigura) + ".");
             }
 
-            QuitarVerticesSobrantes(vertices);
-            if (vertices.Count < 3)
+            bordes = UnirExtremos(bordes);
+            bordes = UnirRectasAlineadas(bordes);
+            if (bordes.Count < 2)
                 throw new InvalidOperationException("El contorno no encierra ninguna superficie.");
 
-            ValidarSinAutointersecciones(vertices);
-            double area = AreaConSigno(vertices);
+            List<XYZ> poligono = Teselar(bordes);
+            ValidarSinAutointersecciones(poligono);
+
+            double area = AreaConSigno(poligono);
             if (Math.Abs(area) < 1.0)
                 throw new InvalidOperationException("El contorno encierra una superficie demasiado pequeña.");
             if (area < 0.0)
-                vertices.Reverse();
+            {
+                bordes.Reverse();
+                bordes = bordes.Select(borde => borde.Invertir()).ToList();
+            }
 
-            return vertices;
+            return bordes;
         }
 
         /// <summary>
         /// Calcula columnas y vigas a partir del contorno y de las rejillas:
         /// columnas en los vértices, en los cruces de rejilla con el contorno y en
         /// los cruces de rejillas que quedan dentro; vigas por los ejes de rejilla
-        /// recortadas al contorno y vigas sobre el propio contorno.
+        /// recortadas al contorno y vigas sobre el propio contorno (curvas en los arcos).
         /// </summary>
         internal static PlantaEstructural CrearPlantaConContorno(
-            IList<XYZ> contorno,
+            IList<BordeContorno> contorno,
             IList<double> posicionesVerticales,
             IList<double> posicionesHorizontales)
         {
             double fusion = DistanciaFusionColumnas;
-            int lados = contorno.Count;
+            List<XYZ> poligono = Teselar(contorno);
 
             // El orden importa: si dos candidatos se fusionan, se conserva el
             // primero. Los vértices van primero para no deformar el contorno.
-            List<XYZ> candidatos = new List<XYZ>(contorno);
-            for (int lado = 0; lado < lados; lado++)
+            List<XYZ> candidatos = contorno.Select(borde => borde.Inicio).ToList();
+            foreach (BordeContorno borde in contorno)
             {
-                XYZ a = contorno[lado];
-                XYZ b = contorno[(lado + 1) % lados];
+                foreach (double x in posicionesVerticales)
+                    foreach (double t in borde.CortesConEje(x, true))
+                        candidatos.Add(borde.PuntoEn(t));
 
-                if (Math.Abs(b.X - a.X) > ToleranciaNumerica)
-                {
-                    foreach (double x in posicionesVerticales)
-                    {
-                        double t = (x - a.X) / (b.X - a.X);
-                        if (t >= -ToleranciaNumerica && t <= 1.0 + ToleranciaNumerica)
-                            candidatos.Add(new XYZ(x, a.Y + t * (b.Y - a.Y), 0.0));
-                    }
-                }
-
-                if (Math.Abs(b.Y - a.Y) > ToleranciaNumerica)
-                {
-                    foreach (double y in posicionesHorizontales)
-                    {
-                        double t = (y - a.Y) / (b.Y - a.Y);
-                        if (t >= -ToleranciaNumerica && t <= 1.0 + ToleranciaNumerica)
-                            candidatos.Add(new XYZ(a.X + t * (b.X - a.X), y, 0.0));
-                    }
-                }
+                foreach (double y in posicionesHorizontales)
+                    foreach (double t in borde.CortesConEje(y, false))
+                        candidatos.Add(borde.PuntoEn(t));
             }
 
             foreach (double x in posicionesVerticales)
@@ -223,7 +417,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 foreach (double y in posicionesHorizontales)
                 {
                     XYZ punto = new XYZ(x, y, 0.0);
-                    if (EstaSobreBorde(contorno, punto, ToleranciaBorde) || EstaDentro(contorno, punto))
+                    if (EstaSobreBorde(contorno, punto, ToleranciaBorde) || EstaDentro(poligono, punto))
                         candidatos.Add(punto);
                 }
             }
@@ -238,15 +432,15 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             List<TramoPlanta> vigas = new List<TramoPlanta>();
             HashSet<long> tramosCreados = new HashSet<long>();
 
-            // Vigas por los ejes verticales: solo los tramos interiores. Los que
-            // caen sobre el contorno se cubren con las vigas de borde.
+            // Vigas por los ejes: solo los tramos interiores. Los que caen
+            // sobre el contorno se cubren con las vigas de borde.
             foreach (double x in posicionesVerticales)
             {
                 List<int> enEje = Enumerable.Range(0, columnas.Count)
                     .Where(index => Math.Abs(columnas[index].X - x) < fusion)
                     .OrderBy(index => columnas[index].Y)
                     .ToList();
-                AgregarTramosInteriores(contorno, columnas, enEje, vigas, tramosCreados);
+                AgregarTramosInteriores(contorno, poligono, columnas, enEje, vigas, tramosCreados);
             }
 
             foreach (double y in posicionesHorizontales)
@@ -255,51 +449,156 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     .Where(index => Math.Abs(columnas[index].Y - y) < fusion)
                     .OrderBy(index => columnas[index].X)
                     .ToList();
-                AgregarTramosInteriores(contorno, columnas, enEje, vigas, tramosCreados);
+                AgregarTramosInteriores(contorno, poligono, columnas, enEje, vigas, tramosCreados);
             }
 
-            // Vigas de borde: unen las columnas que quedan sobre cada lado.
-            for (int lado = 0; lado < lados; lado++)
+            // Vigas de borde: unen las columnas que quedan sobre cada lado y
+            // siguen su forma, recta o curva.
+            foreach (BordeContorno borde in contorno)
             {
-                XYZ a = contorno[lado];
-                XYZ b = contorno[(lado + 1) % lados];
-                XYZ direccion = (b - a).Normalize();
-                List<int> enLado = Enumerable.Range(0, columnas.Count)
-                    .Where(index => DistanciaASegmento(columnas[index], a, b) < fusion)
-                    .OrderBy(index => (columnas[index] - a).DotProduct(direccion))
+                List<int> enBorde = Enumerable.Range(0, columnas.Count)
+                    .Where(index => borde.DistanciaA(columnas[index]) < fusion)
+                    .OrderBy(index => borde.ParametroDe(columnas[index]))
                     .ToList();
 
-                for (int index = 0; index < enLado.Count - 1; index++)
-                    AgregarTramo(columnas, enLado[index], enLado[index + 1], vigas, tramosCreados);
+                for (int index = 0; index < enBorde.Count - 1; index++)
+                {
+                    XYZ medio = null;
+                    if (borde.EsArco)
+                    {
+                        double t = (borde.ParametroDe(columnas[enBorde[index]])
+                            + borde.ParametroDe(columnas[enBorde[index + 1]])) * 0.5;
+                        medio = borde.PuntoEn(t);
+                    }
+                    AgregarTramo(columnas, enBorde[index], enBorde[index + 1], medio, vigas, tramosCreados);
+                }
             }
 
             return new PlantaEstructural(columnas, vigas);
         }
 
         /// <summary>Perfil del suelo con la forma del contorno, a la cota indicada.</summary>
-        internal static IList<CurveLoop> CrearPerfilSuelo(IList<XYZ> contorno, double cota)
+        internal static IList<CurveLoop> CrearPerfilSuelo(IList<BordeContorno> contorno, double cota)
         {
-            CurveLoop borde = new CurveLoop();
-            foreach (Line linea in CrearLineasContorno(contorno, cota))
-                borde.Append(linea);
-            return new List<CurveLoop> { borde };
+            CurveLoop perfil = new CurveLoop();
+            foreach (Curve curva in CrearCurvasContorno(contorno, cota))
+                perfil.Append(curva);
+            return new List<CurveLoop> { perfil };
         }
 
-        /// <summary>Un tramo recto por cada lado del contorno, a la cota indicada.</summary>
-        internal static IList<Line> CrearLineasContorno(IList<XYZ> contorno, double cota)
+        /// <summary>Una curva (recta o arco) por cada lado del contorno, a la cota indicada.</summary>
+        internal static IList<Curve> CrearCurvasContorno(IList<BordeContorno> contorno, double cota)
         {
-            List<Line> lineas = new List<Line>();
-            for (int lado = 0; lado < contorno.Count; lado++)
+            return contorno
+                .Select(borde => new TramoPlanta(
+                    borde.Inicio, borde.Fin, borde.EsArco ? borde.PuntoEn(0.5) : null).CrearCurva(cota))
+                .ToList();
+        }
+
+        /// <summary>
+        /// Curvas para los muros del contorno. Con largoMaximoTramo mayor que
+        /// cero, cada arco se reemplaza por tramos rectos de ese largo como
+        /// máximo, con los extremos sobre el arco. Sirve para que un muro
+        /// cortina sin rejilla aparente la curva con paños planos.
+        /// </summary>
+        internal static IList<Curve> CrearCurvasMuros(
+            IList<BordeContorno> contorno,
+            double cota,
+            double largoMaximoTramo)
+        {
+            List<Curve> curvas = new List<Curve>();
+            foreach (BordeContorno borde in contorno)
             {
-                XYZ a = contorno[lado];
-                XYZ b = contorno[(lado + 1) % contorno.Count];
-                lineas.Add(Line.CreateBound(new XYZ(a.X, a.Y, cota), new XYZ(b.X, b.Y, cota)));
+                if (!borde.EsArco || largoMaximoTramo <= 0.0)
+                {
+                    curvas.Add(new TramoPlanta(
+                        borde.Inicio, borde.Fin, borde.EsArco ? borde.PuntoEn(0.5) : null).CrearCurva(cota));
+                    continue;
+                }
+
+                int tramos = Math.Max(1, (int)Math.Ceiling(borde.Largo / largoMaximoTramo));
+                for (int index = 0; index < tramos; index++)
+                {
+                    XYZ inicio = borde.PuntoEn((double)index / tramos);
+                    XYZ fin = borde.PuntoEn((double)(index + 1) / tramos);
+                    curvas.Add(new TramoPlanta(inicio, fin).CrearCurva(cota));
+                }
             }
-            return lineas;
+            return curvas;
+        }
+
+        private static BordeContorno CrearBorde(Curve curva)
+        {
+            XYZ inicio = Aplanar(curva.GetEndPoint(0));
+            XYZ fin = Aplanar(curva.GetEndPoint(1));
+            if (curva is Line)
+                return BordeContorno.CrearRecto(inicio, fin);
+            if (curva is Arc && curva.IsBound)
+                return BordeContorno.CrearArco(inicio, Aplanar(curva.Evaluate(0.5, true)), fin);
+
+            throw new InvalidOperationException(
+                "El contorno solo admite líneas rectas y arcos. Hay una curva de otro tipo cerca de "
+                + FormatearPunto(inicio) + ".");
+        }
+
+        /// <summary>
+        /// Hace que el fin de cada borde coincida exactamente con el inicio del
+        /// siguiente, para que Revit acepte el perfil cerrado del suelo.
+        /// </summary>
+        private static List<BordeContorno> UnirExtremos(List<BordeContorno> bordes)
+        {
+            List<BordeContorno> unidos = new List<BordeContorno>();
+            for (int index = 0; index < bordes.Count; index++)
+            {
+                BordeContorno borde = bordes[index];
+                XYZ fin = bordes[(index + 1) % bordes.Count].Inicio;
+                unidos.Add(borde.EsArco
+                    ? BordeContorno.CrearArco(borde.Inicio, borde.PuntoEn(0.5), fin)
+                    : BordeContorno.CrearRecto(borde.Inicio, fin));
+            }
+            return unidos;
+        }
+
+        /// <summary>Une rectas consecutivas alineadas para no crear esquinas falsas.</summary>
+        private static List<BordeContorno> UnirRectasAlineadas(List<BordeContorno> bordes)
+        {
+            List<BordeContorno> resultado = new List<BordeContorno>(bordes);
+            bool cambio = true;
+            while (cambio && resultado.Count > 2)
+            {
+                cambio = false;
+                for (int index = 0; index < resultado.Count; index++)
+                {
+                    BordeContorno actual = resultado[index];
+                    int indiceSiguiente = (index + 1) % resultado.Count;
+                    BordeContorno siguiente = resultado[indiceSiguiente];
+                    if (actual.EsArco || siguiente.EsArco)
+                        continue;
+
+                    XYZ entrada = actual.Fin - actual.Inicio;
+                    XYZ salida = siguiente.Fin - siguiente.Inicio;
+                    double cruz = entrada.X * salida.Y - entrada.Y * salida.X;
+                    if (Math.Abs(cruz) < 1e-6 * entrada.GetLength() * salida.GetLength()
+                        && entrada.DotProduct(salida) > 0.0)
+                    {
+                        resultado[index] = BordeContorno.CrearRecto(actual.Inicio, siguiente.Fin);
+                        resultado.RemoveAt(indiceSiguiente);
+                        cambio = true;
+                        break;
+                    }
+                }
+            }
+            return resultado;
+        }
+
+        private static List<XYZ> Teselar(IEnumerable<BordeContorno> bordes)
+        {
+            return bordes.SelectMany(borde => borde.PuntosTeselados()).ToList();
         }
 
         private static void AgregarTramosInteriores(
-            IList<XYZ> contorno,
+            IList<BordeContorno> contorno,
+            IList<XYZ> poligono,
             IList<XYZ> columnas,
             IList<int> ordenadas,
             IList<TramoPlanta> vigas,
@@ -310,8 +609,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 XYZ inicio = columnas[ordenadas[index]];
                 XYZ fin = columnas[ordenadas[index + 1]];
                 XYZ medio = (inicio + fin) * 0.5;
-                if (EstaDentro(contorno, medio) && !EstaSobreBorde(contorno, medio, ToleranciaBorde))
-                    AgregarTramo(columnas, ordenadas[index], ordenadas[index + 1], vigas, tramosCreados);
+                if (EstaDentro(poligono, medio) && !EstaSobreBorde(contorno, medio, ToleranciaBorde))
+                    AgregarTramo(columnas, ordenadas[index], ordenadas[index + 1], null, vigas, tramosCreados);
             }
         }
 
@@ -319,6 +618,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             IList<XYZ> columnas,
             int indiceA,
             int indiceB,
+            XYZ medio,
             IList<TramoPlanta> vigas,
             HashSet<long> tramosCreados)
         {
@@ -332,38 +632,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             if (columnas[indiceA].DistanceTo(columnas[indiceB]) < DistanciaFusionColumnas)
                 return;
 
-            vigas.Add(new TramoPlanta(columnas[indiceA], columnas[indiceB]));
-        }
-
-        /// <summary>Elimina puntos repetidos y vértices en medio de un tramo recto.</summary>
-        private static void QuitarVerticesSobrantes(List<XYZ> vertices)
-        {
-            bool cambio = true;
-            while (cambio && vertices.Count >= 3)
-            {
-                cambio = false;
-                for (int index = 0; index < vertices.Count; index++)
-                {
-                    XYZ anterior = vertices[(index - 1 + vertices.Count) % vertices.Count];
-                    XYZ punto = vertices[index];
-                    XYZ siguiente = vertices[(index + 1) % vertices.Count];
-
-                    bool repetido = punto.DistanceTo(siguiente) < ToleranciaUnionLineas;
-                    XYZ entrada = punto - anterior;
-                    XYZ salida = siguiente - punto;
-                    double cruz = entrada.X * salida.Y - entrada.Y * salida.X;
-                    bool colineal = !repetido
-                        && Math.Abs(cruz) < 1e-6 * entrada.GetLength() * salida.GetLength()
-                        && entrada.DotProduct(salida) > 0.0;
-
-                    if (repetido || colineal)
-                    {
-                        vertices.RemoveAt(index);
-                        cambio = true;
-                        break;
-                    }
-                }
-            }
+            vigas.Add(new TramoPlanta(columnas[indiceA], columnas[indiceB], medio));
         }
 
         /// <summary>Fórmula del área de Gauss: positiva si el recorrido es antihorario.</summary>
@@ -388,7 +657,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 XYZ a2 = vertices[(i + 1) % lados];
                 for (int j = i + 1; j < lados; j++)
                 {
-                    // Los lados consecutivos comparten un vértice; eso es correcto.
+                    // Los tramos consecutivos comparten un punto; eso es correcto.
                     if (j == i + 1 || (i == 0 && j == lados - 1))
                         continue;
 
@@ -427,14 +696,17 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
         }
 
-        /// <summary>Prueba del rayo horizontal: cuenta cuántos lados cruza.</summary>
-        private static bool EstaDentro(IList<XYZ> contorno, XYZ punto)
+        /// <summary>
+        /// Prueba del rayo horizontal sobre el contorno aproximado con tramos
+        /// rectos. Los puntos pegados al borde se resuelven antes con la distancia exacta.
+        /// </summary>
+        private static bool EstaDentro(IList<XYZ> poligono, XYZ punto)
         {
             bool dentro = false;
-            for (int i = 0, j = contorno.Count - 1; i < contorno.Count; j = i++)
+            for (int i = 0, j = poligono.Count - 1; i < poligono.Count; j = i++)
             {
-                XYZ a = contorno[i];
-                XYZ b = contorno[j];
+                XYZ a = poligono[i];
+                XYZ b = poligono[j];
                 if ((a.Y > punto.Y) != (b.Y > punto.Y)
                     && punto.X < (b.X - a.X) * (punto.Y - a.Y) / (b.Y - a.Y) + a.X)
                 {
@@ -444,21 +716,16 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             return dentro;
         }
 
-        private static bool EstaSobreBorde(IList<XYZ> contorno, XYZ punto, double tolerancia)
+        private static bool EstaSobreBorde(IList<BordeContorno> contorno, XYZ punto, double tolerancia)
         {
-            for (int lado = 0; lado < contorno.Count; lado++)
-            {
-                if (DistanciaASegmento(punto, contorno[lado], contorno[(lado + 1) % contorno.Count]) < tolerancia)
-                    return true;
-            }
-            return false;
+            return contorno.Any(borde => borde.DistanciaA(punto) < tolerancia);
         }
 
         private static double DistanciaASegmento(XYZ punto, XYZ a, XYZ b)
         {
             XYZ ab = b - a;
             double largo2 = ab.DotProduct(ab);
-            if (largo2 < ToleranciaNumerica)
+            if (largo2 < 1e-12)
                 return punto.DistanceTo(a);
 
             double t = Math.Max(0.0, Math.Min(1.0, (punto - a).DotProduct(ab) / largo2));
@@ -480,15 +747,17 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         }
     }
 
-    /// <summary>Filtro de selección: solo líneas rectas de modelo o de detalle.</summary>
+    /// <summary>Filtro de selección: líneas rectas o arcos de modelo o de detalle.</summary>
     internal sealed class LineaContornoSelectionFilter : ISelectionFilter
     {
         public bool AllowElement(Element element)
         {
             CurveElement curveElement = element as CurveElement;
-            return curveElement != null
-                && (curveElement is ModelCurve || curveElement is DetailCurve)
-                && curveElement.GeometryCurve is Line;
+            if (curveElement == null || !(curveElement is ModelCurve || curveElement is DetailCurve))
+                return false;
+
+            Curve curve = curveElement.GeometryCurve;
+            return curve is Line || (curve is Arc && curve.IsBound);
         }
 
         public bool AllowReference(Reference reference, XYZ position)
