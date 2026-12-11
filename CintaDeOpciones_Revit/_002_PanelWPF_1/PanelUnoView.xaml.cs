@@ -31,15 +31,18 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
         {
             // Se cargan los tipos estructurales al mostrar el panel; el botón
             // permite refrescarlos si cambian las familias cargadas.
-            SolicitarConfiguracion();
+            // Al cargar no se muestra ningún aviso: el panel se carga al abrir Revit,
+            // incluso con proyectos o plantillas que no tienen tipos estructurales.
+            SolicitarConfiguracion(false);
         }
 
         private void ActualizarConfiguracion_Click(object sender, RoutedEventArgs e)
         {
-            SolicitarConfiguracion();
+            SolicitarConfiguracion(true);
         }
 
-        private void SolicitarConfiguracion()
+        /// <param name="avisarSiFaltanTipos">true solo cuando el usuario pidió actualizar.</param>
+        private void SolicitarConfiguracion(bool avisarSiFaltanTipos)
         {
             _requestHandler.EnqueueLoadStructuralSetup(configuracion => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -70,12 +73,13 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                 TipoMuroComboBox.SelectedItem = BuscarTipo(configuracion.TiposMuros, muroAnterior)
                     ?? (configuracion.TiposMuros.Count > 0 ? configuracion.TiposMuros[0] : null);
 
-                if (configuracion.Niveles.Count == 0
+                if (avisarSiFaltanTipos
+                    && (configuracion.Niveles.Count == 0
                     || configuracion.TiposColumnas.Count == 0
                     || configuracion.TiposVigas.Count == 0
                     || configuracion.TiposSuelos.Count == 0
                     || configuracion.TiposCimientos.Count == 0
-                    || configuracion.TiposMuros.Count == 0)
+                    || configuracion.TiposMuros.Count == 0))
                 {
                     TaskDialog.Show(
                         "Sistema estructural",
@@ -151,6 +155,12 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
         private void EtiquetarColumnas_Click(object sender, RoutedEventArgs e)
         {
             _requestHandler.Enqueue(RequestId.EtiquetarColumnas);
+        }
+
+        private void CirculoOrigen_Click(object sender, RoutedEventArgs e)
+        {
+            // Círculo de 1 m de diámetro centrado en (0, 0, 0), plano Z = 0.
+            _requestHandler.EnqueueAccion(CintaDeOpciones_Revit._005_Acciones_Revit.CreadorCirculoOrigen.Ejecutar);
         }
 
         /// <summary>

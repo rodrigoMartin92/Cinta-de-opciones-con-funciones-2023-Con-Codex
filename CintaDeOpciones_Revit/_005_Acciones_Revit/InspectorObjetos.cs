@@ -42,6 +42,10 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         public string Subtitulo { get; set; }
         public List<FilaParametroInspector> Parametros { get; set; }
         public List<FilaPropiedadInspector> Propiedades { get; set; }
+
+        /// <summary>Ubicación y geometría (solo lectura), longitudes en mm.</summary>
+        public List<FilaUbicacion> Ubicacion { get; set; }
+        public string UnidadUbicacion { get; set; }
     }
 
     /// <summary>
@@ -70,11 +74,19 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 Titulo = Describir(objeto, document),
                 Subtitulo = objeto == null ? "" : objeto.GetType().FullName,
                 Parametros = new List<FilaParametroInspector>(),
-                Propiedades = new List<FilaPropiedadInspector>()
+                Propiedades = new List<FilaPropiedadInspector>(),
+                Ubicacion = new List<FilaUbicacion>(),
+                UnidadUbicacion = ""
             };
 
             if (objeto == null)
                 return resultado;
+
+            Element elementoUbicacion = objeto as Element;
+            string unidad;
+            resultado.Ubicacion = InspectorUbicaciones.Leer(
+                objeto, elementoUbicacion != null ? elementoUbicacion.Document : document, out unidad);
+            resultado.UnidadUbicacion = unidad;
 
             Element element = objeto as Element;
             if (element != null)
@@ -191,6 +203,15 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             {
                 if (!p.HasValue)
                     return "<sin valor>";
+
+                // Longitudes en mm, áreas en m², volúmenes en m³ (ver UnidadesAddin).
+                if (p.StorageType == StorageType.Double)
+                {
+                    double convertido;
+                    string simbolo;
+                    if (UnidadesAddin.TryConvertir(p.Element.Document, p, out convertido, out simbolo))
+                        return convertido.ToString("0.###", CultureInfo.CurrentCulture) + " " + simbolo;
+                }
 
                 string texto = p.AsValueString();
                 if (!String.IsNullOrEmpty(texto) && p.StorageType != StorageType.String)
@@ -344,7 +365,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             int marca = nombre.IndexOf('`');
             if (marca > 0)
                 nombre = nombre.Substring(0, marca);
-            return nombre + "<" + String.Join(", ", tipo.GetGenericArguments().Select(NombreDeTipo)) + ">";
+            return nombre + "<" + String.Join(", ", tipo.GetGenericArguments().Select(t => NombreDeTipo(t))) + ">";
         }
 
         private static string MensajeDe(Exception ex)

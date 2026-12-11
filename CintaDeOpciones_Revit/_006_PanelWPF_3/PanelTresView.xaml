@@ -6,34 +6,47 @@
       mc:Ignorable="d"
       d:DesignHeight="800"
       d:DesignWidth="400"
-      Background="White">
+      Background="#F3F4F6"
+      FontFamily="Segoe UI"
+      FontSize="12"
+      Foreground="#1F2328">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
+                <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
     <!--
         Panel 3: generador de edificio completo (rejilla, estructura e instalaciones).
         Por ahora es solo el esqueleto; cada sección se va completando de a poco.
         Misma disposición vertical y ancho adaptativo que los Paneles 1 y 2.
     -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="12">
-            <TextBlock Text="Generador de edificio"
-                       FontSize="18" FontWeight="SemiBold"
-                       TextWrapping="Wrap" Margin="0,0,0,6" />
-            <TextBlock Text="Crea un edificio completo de forma automática: rejilla, estructura de varios pisos e instalaciones."
-                       TextWrapping="Wrap" Margin="0,0,0,14" />
+        <StackPanel Margin="10">
+            <Border Style="{StaticResource Encabezado}">
+                <StackPanel>
+                    <TextBlock Text="Generador de edificio" Style="{StaticResource TextoTitulo}" />
+                    <TextBlock Text="Crea un edificio completo de forma automática: rejilla, estructura de varios pisos e instalaciones."
+                               Style="{StaticResource TextoAyuda}" Margin="0" />
+                </StackPanel>
+            </Border>
 
-            <GroupBox Header="1. Rejilla y niveles" Margin="0,0,0,10">
-                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
-            </GroupBox>
+            <Expander Header="1. Rejilla y niveles">
+                <TextBlock Text="En construcción." Style="{StaticResource TextoAyuda}" Margin="0" />
+            </Expander>
 
-            <GroupBox Header="2. Estructura" Margin="0,0,0,10">
-                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
-            </GroupBox>
+            <Expander Header="2. Estructura">
+                <TextBlock Text="En construcción." Style="{StaticResource TextoAyuda}" Margin="0" />
+            </Expander>
 
-            <GroupBox Header="3. Instalaciones" Margin="0,0,0,10">
-                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
-            </GroupBox>
+            <Expander Header="3. Instalaciones">
+                <TextBlock Text="En construcción." Style="{StaticResource TextoAyuda}" Margin="0" />
+            </Expander>
 
             <Button x:Name="BtnCrearEdificio" Content="Crear edificio"
-                    MinHeight="40" FontWeight="SemiBold" IsEnabled="False"
+                    Style="{StaticResource BotonPrimario}" MinHeight="40" IsEnabled="False"
                     Click="BtnCrearEdificio_Click" />
         </StackPanel>
     </ScrollViewer>

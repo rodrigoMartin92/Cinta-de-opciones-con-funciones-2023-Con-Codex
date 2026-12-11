@@ -10,6 +10,7 @@ using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._006_PanelWPF_3;
 using CintaDeOpciones_Revit._007_PanelWPF_4;
 using CintaDeOpciones_Revit._008_PanelWPF_0;
+using CintaDeOpciones_Revit._009_PanelWPF_5;
 
 namespace CintaDeOpciones_Revit
 {
@@ -26,6 +27,10 @@ namespace CintaDeOpciones_Revit
         private PanelDosView _panelDos;
         private PanelTresView _panelTres;
         private PanelCuatroView _panelCuatro;
+        private PanelCincoView _panelCinco;
+
+        // Se obtiene en el primer Idling; hace falta para el evento SelectionChanged.
+        private UIApplication _uiApplication;
 
         /// <summary>
         /// Inicializa una sola vez los recursos compartidos, los paneles
@@ -48,6 +53,7 @@ namespace CintaDeOpciones_Revit
                 _panelDos = new PanelDosView(_requestHandler);
                 _panelTres = new PanelTresView(_requestHandler);
                 _panelCuatro = new PanelCuatroView(_requestHandler);
+                _panelCinco = new PanelCincoView(_requestHandler);
 
                 RegisterPane(
                     application,
@@ -79,6 +85,12 @@ namespace CintaDeOpciones_Revit
                     DockablePaneIds.PanelCuatroTitle,
                     _panelCuatro);
 
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelCinco,
+                    DockablePaneIds.PanelCincoTitle,
+                    _panelCinco);
+
                 // La cinta contiene comandos que muestran u ocultan los paneles.
                 RibbonBuilder.CreateRibbon(application);
 
@@ -86,6 +98,10 @@ namespace CintaDeOpciones_Revit
                 // borrar...) o cuando se pasa a otro documento.
                 application.ControlledApplication.DocumentChanged += OnDocumentChanged;
                 application.ViewActivated += OnViewActivated;
+
+                // SelectionChanged es un evento de UIApplication; se suscribe en el
+                // primer Idling, que es cuando Revit entrega esa instancia.
+                application.Idling += OnPrimerIdling;
 
                 return Result.Succeeded;
             }
@@ -97,6 +113,7 @@ namespace CintaDeOpciones_Revit
                 _panelDos = null;
                 _panelTres = null;
                 _panelCuatro = null;
+                _panelCinco = null;
                 _requestHandler = null;
                 TaskDialog.Show("Error al iniciar el complemento", ex.ToString());
                 return Result.Failed;
@@ -111,12 +128,19 @@ namespace CintaDeOpciones_Revit
         {
             application.ControlledApplication.DocumentChanged -= OnDocumentChanged;
             application.ViewActivated -= OnViewActivated;
+            application.Idling -= OnPrimerIdling;
+            if (_uiApplication != null)
+            {
+                _uiApplication.SelectionChanged -= OnSelectionChanged;
+                _uiApplication = null;
+            }
             DisposeExternalEvent();
             _panelCero = null;
-                _panelUno = null;
+            _panelUno = null;
             _panelDos = null;
-                _panelTres = null;
-                _panelCuatro = null;
+            _panelTres = null;
+            _panelCuatro = null;
+            _panelCinco = null;
             _requestHandler = null;
             return Result.Succeeded;
         }
@@ -138,6 +162,32 @@ namespace CintaDeOpciones_Revit
         {
             if (_panelDos != null)
                 _panelDos.NotificarCambioModelo();
+            if (_panelCinco != null)
+                _panelCinco.NotificarCambio();
+        }
+
+        private void OnPrimerIdling(object sender, IdlingEventArgs e)
+        {
+            UIApplication uiApplication = sender as UIApplication;
+            if (uiApplication == null)
+                return;
+
+            // Solo hace falta una vez.
+            uiApplication.Idling -= OnPrimerIdling;
+            _uiApplication = uiApplication;
+            _uiApplication.SelectionChanged += OnSelectionChanged;
+        }
+
+        /// <summary>
+        /// Cada vez que cambia la selección, el WPF 0 inspecciona lo seleccionado
+        /// y el WPF 5 relee las coordenadas. Acá no se modifica nada del modelo.
+        /// </summary>
+        private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_panelCero != null)
+                _panelCero.NotificarCambioSeleccion();
+            if (_panelCinco != null)
+                _panelCinco.NotificarCambio();
         }
 
         private void OnViewActivated(object sender, ViewActivatedEventArgs e)

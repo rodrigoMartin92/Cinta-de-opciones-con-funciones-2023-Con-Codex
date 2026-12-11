@@ -23,7 +23,7 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
         // Agrupa varios cambios seguidos del modelo en una sola recarga.
         private readonly DispatcherTimer _temporizadorRecarga;
 
-        // Datos de la categoría elegida, leídos de Revit (valores en unidades del proyecto).
+        // Datos de la categoría elegida, leídos de Revit (longitudes en mm, áreas en m², volúmenes en m³).
         private CategoriaSeleccionable _categoriaActual;
         private DatosCategoria _datosCategoria;
 
@@ -212,8 +212,8 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
             else
             {
                 TxtAyudaCondicion.Text = parametro != null && !String.IsNullOrEmpty(parametro.Unidad)
-                    ? "En " + parametro.Unidad + " (unidades del proyecto). Vacío = sin límite."
-                    : "En unidades del proyecto. Vacío = sin límite.";
+                    ? "En " + parametro.Unidad + ". Vacío = sin límite."
+                    : "Longitudes en mm, áreas en m², volúmenes en m³. Vacío = sin límite.";
             }
 
             RefrescarElementos();
@@ -259,15 +259,17 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
             if (LstElementosCategoria == null)
                 return;
 
-            LstElementosCategoria.Items.Clear();
+            LstElementosCategoria.ItemsSource = null;
             if (_datosCategoria == null)
                 return;
 
+            List<FilaElementoCategoria> filas = new List<FilaElementoCategoria>();
             ParametroFiltrable parametro = LstPropiedades.SelectedItem as ParametroFiltrable;
             if (parametro == null)
             {
                 foreach (ElementoConValores elemento in _datosCategoria.Elementos)
-                    LstElementosCategoria.Items.Add(elemento.Nombre + "  [" + elemento.Id + "]");
+                    filas.Add(new FilaElementoCategoria { Marca = "", Nombre = elemento.Nombre, Id = elemento.Id, Valor = "" });
+                LstElementosCategoria.ItemsSource = filas;
                 return;
             }
 
@@ -278,7 +280,6 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
 
             foreach (ElementoConValores elemento in _datosCategoria.Elementos)
             {
-                string encabezado = elemento.Nombre + "  [" + elemento.Id + "]: ";
                 bool tieneValor;
                 bool cumple = false;
                 string valorTexto;
@@ -302,8 +303,16 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
 
                 if (cumple)
                     cumplen++;
-                LstElementosCategoria.Items.Add((cumple ? "✔ " : "    ") + encabezado + valorTexto);
+                filas.Add(new FilaElementoCategoria
+                {
+                    Marca = cumple ? "✔" : "",
+                    Nombre = elemento.Nombre,
+                    Id = elemento.Id,
+                    Valor = valorTexto
+                });
             }
+
+            LstElementosCategoria.ItemsSource = filas;
 
             MostrarEstado(criterioValido
                 ? cumplen + " de " + _datosCategoria.Elementos.Count + " elementos cumplen la condición."
@@ -430,5 +439,14 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
             if (TxtEstado != null)
                 TxtEstado.Text = texto;
         }
+    }
+
+    /// <summary>Fila de la lista "Elementos pertenecientes a la categoría".</summary>
+    public sealed class FilaElementoCategoria
+    {
+        public string Marca { get; set; }
+        public string Nombre { get; set; }
+        public int Id { get; set; }
+        public string Valor { get; set; }
     }
 }

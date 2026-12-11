@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._005_Acciones_Revit;
 
@@ -32,6 +33,9 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
         private readonly List<object> _historial = new List<object>();
         private readonly List<string> _titulos = new List<string>();
 
+        // Agrupa varios cambios de selección seguidos en una sola inspección.
+        private readonly DispatcherTimer _temporizadorSeleccion;
+
         internal PanelCeroView(RequestHandler requestHandler)
         {
             if (requestHandler == null)
@@ -39,6 +43,27 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
 
             InitializeComponent();
             _requestHandler = requestHandler;
+
+            _temporizadorSeleccion = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+            _temporizadorSeleccion.Tick += (s, e) =>
+            {
+                _temporizadorSeleccion.Stop();
+                // Si la selección quedó vacía se deja lo último inspeccionado.
+                InspeccionarSeleccion(null);
+            };
+        }
+
+        /// <summary>La llama App cada vez que cambia la selección en Revit.</summary>
+        internal void NotificarCambioSeleccion()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                // Si el panel está oculto no se inspecciona nada. 
+                if (!IsVisible)
+                    return;
+                _temporizadorSeleccion.Stop();
+                _temporizadorSeleccion.Start();
+            }));
         }
 
         /// <summary>Proporciona a Revit el contenido y la posición inicial del panel.</summary>
@@ -56,6 +81,11 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
 
         private void BtnSeleccion_Click(object sender, RoutedEventArgs e)
         {
+            InspeccionarSeleccion("No hay elementos seleccionados en Revit.");
+        }
+
+        private void InspeccionarSeleccion(string mensajeSiNoHay)
+        {
             Abrir(uiApplication =>
             {
                 UIDocument uiDocument = uiApplication.ActiveUIDocument;
@@ -70,7 +100,7 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
                 return elementos.Count == 1 ? (object)elementos[0] : elementos;
             },
             ModoApertura.Reiniciar,
-            "No hay elementos seleccionados en Revit.");
+            mensajeSiNoHay);
         }
 
         private void BtnVistaActiva_Click(object sender, RoutedEventArgs e)
@@ -194,9 +224,15 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
             BtnAtras.IsEnabled = _historial.Count > 1;
             BtnActualizar.IsEnabled = _historial.Count > 0;
 
+            bool hayUbicacion = resultado.Ubicacion.Count > 0;
+            // La sección plegable entera se oculta cuando el objeto no tiene ubicación.
+            ExpUbicacion.Visibility = hayUbicacion ? Visibility.Visible : Visibility.Collapsed;
+            TxtUnidadUbicacion.Text = "Solo consulta. Longitudes en " + resultado.UnidadUbicacion
+                + ", respecto del origen interno; ángulos en grados.";
+            LstUbicacion.ItemsSource = resultado.Ubicacion;
+
             bool hayParametros = resultado.Parametros.Count > 0;
-            TxtTituloParametros.Visibility = hayParametros ? Visibility.Visible : Visibility.Collapsed;
-            LstParametros.Visibility = hayParametros ? Visibility.Visible : Visibility.Collapsed;
+            ExpParametros.Visibility = hayParametros ? Visibility.Visible : Visibility.Collapsed;
 
             LstParametros.ItemsSource = resultado.Parametros;
             LstPropiedades.ItemsSource = resultado.Propiedades;
@@ -207,7 +243,7 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
 
         private void TxtBuscar_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (LstParametros == null || LstPropiedades == null)
+            if (LstParametros == null || LstPropiedades == null || LstUbicacion == null)
                 return;
             AplicarFiltro();
         }
@@ -222,6 +258,14 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
                 vistaParametros.Filter = texto.Length == 0
                     ? (Predicate<object>)null
                     : item => Contiene(((FilaParametroInspector)item).Nombre, texto);
+            }
+
+            ICollectionView vistaUbicacion = CollectionViewSource.GetDefaultView(LstUbicacion.ItemsSource);
+            if (vistaUbicacion != null)
+            {
+                vistaUbicacion.Filter = texto.Length == 0
+                    ? (Predicate<object>)null
+                    : item => Contiene(((FilaUbicacion)item).Concepto, texto);
             }
 
             ICollectionView vistaPropiedades = CollectionViewSource.GetDefaultView(LstPropiedades.ItemsSource);
@@ -247,6 +291,11 @@ namespace CintaDeOpciones_Revit._008_PanelWPF_0
         {
             if (TxtEstado != null)
                 TxtEstado.Text = texto ?? "";
+        }
+
+        private void LstPropiedades_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+
         }
     }
 }

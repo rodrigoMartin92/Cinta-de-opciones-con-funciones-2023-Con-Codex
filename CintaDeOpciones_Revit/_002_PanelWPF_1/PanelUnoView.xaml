@@ -4,120 +4,149 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
-      d:DesignHeight="800"
+      d:DesignHeight="1000"
       d:DesignWidth="400"
-      Background="White">
+      Background="#F3F4F6"
+      FontFamily="Segoe UI"
+      FontSize="12"
+      Foreground="#1F2328">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
+                <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
     <!-- ScrollViewer mantiene accesibles los comandos en paneles acoplables estrechos. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="12">
-            <TextBlock Text="Consultas y herramientas de aprendizaje"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,6" />
-            <TextBlock Text="Las consultas leen el documento activo. Para parámetros, selecciona primero los elementos en Revit."
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,14" />
-
-            <TextBlock Text="Documento y selección" FontWeight="Bold" Margin="0,0,0,6" />
-            <Button Content="Mostrar nombre del documento activo"
-                    MinHeight="34" Margin="0,0,0,6"
-                    Click="MostrarResumenDocumento_Click" />
-            <Button Content="Listar categorías con instancias"
-                    MinHeight="34" Margin="0,0,0,6"
-                    Click="MostrarCategorias_Click" />
-            <Button MinHeight="42" Margin="0,0,0,14" Padding="6,3"
-                    Click="MostrarAlmacenamiento_Click">
-                <TextBlock Text="Ver tipo y valor de parámetros seleccionados" TextWrapping="Wrap" />
-            </Button>
-
-            <TextBlock Text="Consultas del modelo" FontWeight="Bold" Margin="0,0,0,6" />
-            <Button Content="Contar instancias por categoría"
-                    MinHeight="34" Margin="0,0,0,6"
-                    Click="MostrarResumenCategorias_Click" />
-            <Button MinHeight="42" Margin="0,0,0,6" Padding="6,3"
-                    Click="MostrarElementosCortables_Click">
-                <TextBlock Text="Mostrar elementos de categorías cortables" TextWrapping="Wrap" />
-            </Button>
-            <Button MinHeight="42" Margin="0,0,0,14" Padding="6,3"
-                    Click="MostrarElementosEnOrigen_Click">
-                <TextBlock Text="Buscar cajas envolventes que contienen (0, 0, 0)" TextWrapping="Wrap" />
-            </Button>
-
-            <TextBlock Text="Acotado" FontWeight="Bold" Margin="0,0,0,6" />
-            <Button Content="Acotar columnas estructurales visibles en ambas direcciones"
-                    MinHeight="46" Margin="0,0,0,14" Padding="6,3"
-                    Click="AcotarColumnas_Click" />
-
-            <Button Content="Etiquetar columnas con el nombre del tipo"
-                    MinHeight="46" Margin="0,0,0,8" Padding="6,3"
-                    Click="EtiquetarColumnas_Click" />
-
-            <TextBlock Text="Rejilla modular" FontWeight="Bold" Margin="0,0,0,6" />
-            <TextBlock Text="Escribe una separación en milímetros por módulo, separadas por coma, punto y coma o salto de línea. Se respeta el orden y se crea una línea más que separaciones."
-                       TextWrapping="Wrap" Margin="0,0,0,8" />
-            <Grid Margin="0,0,0,8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                    <TextBlock Text="Separaciones X (mm)" />
-                    <TextBox x:Name="SeparacionesXTextBox" Text="6000; 6000; 6000; 6000"
-                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                             MinHeight="72" Margin="0,2,0,0" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="10">
+            <Border Style="{StaticResource Encabezado}">
+                <StackPanel>
+                    <TextBlock Text="Consultas y herramientas de aprendizaje" Style="{StaticResource TextoTitulo}" />
+                    <TextBlock Text="Las consultas leen el documento activo. Para parámetros, selecciona primero los elementos en Revit."
+                               Style="{StaticResource TextoAyuda}" Margin="0" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                    <TextBlock Text="Separaciones Y (mm)" />
-                    <TextBox x:Name="SeparacionesYTextBox" Text="6000; 6000; 6000; 6000"
-                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                             MinHeight="72" Margin="0,2,0,0" />
+            </Border>
+
+            <Expander Header="Documento y selección">
+                <StackPanel>
+                    <Button Content="Mostrar nombre del documento activo"
+                            Click="MostrarResumenDocumento_Click" />
+                    <Button Content="Listar categorías con instancias"
+                            Click="MostrarCategorias_Click" />
+                    <Button Margin="0" Click="MostrarAlmacenamiento_Click">
+                        <TextBlock Text="Ver tipo y valor de parámetros seleccionados" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
                 </StackPanel>
-            </Grid>
-            <Button Content="Crear rejilla modular"
-                    MinHeight="40" Margin="0,0,0,14" Padding="6,3"
-                    Click="CrearRejillaModular_Click" />
-            <TextBlock Text="Sistema estructural multinivel" FontWeight="Bold" Margin="0,0,0,6" />
-            <TextBlock Text="Elige un nivel existente para iniciar y escribe una altura por piso en milímetros. Las nuevas plantas se generan por encima de ese nivel. Los suelos se dividen según la rejilla. Puedes omitir el suelo del nivel inicial para evitar duplicarlo al continuar una estructura hacia arriba."
-                       TextWrapping="Wrap" Margin="0,0,0,8" />
-            <Button Content="Actualizar tipos estructurales y de muro"
-                    MinHeight="30" Margin="0,0,0,8"
-                    Click="ActualizarConfiguracion_Click" />
-            <TextBlock Text="Nivel existente desde donde iniciar" />
-            <ComboBox x:Name="NivelBaseComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Alturas entre niveles (mm)" />
-            <TextBox x:Name="AlturasPisosTextBox" Text="4000; 3500; 4200"
-                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                     MinHeight="64" Margin="0,2,0,8" />
-            <TextBlock Text="Tipo de columna" />
-            <ComboBox x:Name="TipoColumnaComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Tipo de viga" />
-            <ComboBox x:Name="TipoVigaComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Tipo de suelo (uno por nivel, incluido el 0)" TextWrapping="Wrap" />
-            <ComboBox x:Name="TipoSueloComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Tipo de muro (perímetro de cada piso; incluye muros cortina)" TextWrapping="Wrap" />
-            <ComboBox x:Name="TipoMuroComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Tipo de cimiento (uno bajo cada columna inferior)" />
-            <ComboBox x:Name="TipoCimientoComboBox" Margin="0,2,0,8" />
-            <TextBlock Text="Descenso del punto de inserción del cimiento desde el nivel base (mm)" TextWrapping="Wrap" />
-            <TextBox x:Name="DescensoCimientoTextBox" Text="1000" Margin="0,2,0,8"
-                     IsEnabled="{Binding IsChecked, ElementName=CrearCimientosCheckBox}" />
-            <CheckBox x:Name="CrearCimientosCheckBox" Content="Crear cimientos y columnas de apoyo"
-                      IsChecked="True" Margin="0,0,0,6" />
-            <CheckBox x:Name="CrearSueloNivelBaseCheckBox" Content="Crear suelo en el nivel inicial"
-                      IsChecked="True" Margin="0,0,0,6" />
-            <CheckBox x:Name="UsarContornoCheckBox" Margin="0,0,0,8"
-                      ToolTip="Después de las rejillas, selecciona líneas rectas o arcos de modelo o de detalle que formen una figura cerrada. Muros, suelos y vigas de borde siguen ese contorno, también en las curvas; las columnas van en los cruces interiores, en los cruces de las rejillas con el contorno y en sus esquinas.">
-                <TextBlock Text="Usar contorno dibujado con líneas (forma del edificio)" TextWrapping="Wrap" />
-            </CheckBox>
-            <Button Content="Crear sistema estructural de varios pisos"
-                    MinHeight="44" Margin="0,0,0,14" Padding="6,3"
-                    Click="CrearSistemaEstructural_Click" />
-            <TextBlock Text="Pruebas de API" FontWeight="Bold" Margin="0,0,0,6" />
-            <Button Content="Mostrar diálogo de prueba"
-                    MinHeight="34" Margin="0,0,0,8"
-                    Click="MostrarDialogoDePrueba_Click" />
+            </Expander>
+
+            <Expander Header="Consultas del modelo">
+                <StackPanel>
+                    <Button Content="Contar instancias por categoría"
+                            Click="MostrarResumenCategorias_Click" />
+                    <Button Click="MostrarElementosCortables_Click">
+                        <TextBlock Text="Mostrar elementos de categorías cortables" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                    <Button Margin="0" Click="MostrarElementosEnOrigen_Click">
+                        <TextBlock Text="Buscar cajas envolventes que contienen (0, 0, 0)" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                </StackPanel>
+            </Expander>
+
+            <Expander Header="Acotado y etiquetas">
+                <StackPanel>
+                    <Button Click="AcotarColumnas_Click">
+                        <TextBlock Text="Acotar columnas estructurales visibles en ambas direcciones" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                    <Button Margin="0" Click="EtiquetarColumnas_Click">
+                        <TextBlock Text="Etiquetar columnas con el nombre del tipo" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                </StackPanel>
+            </Expander>
+
+            <Expander Header="Referencias">
+                <Button Margin="0" Click="CirculoOrigen_Click">
+                    <TextBlock Text="Dibujar círculo de 1 m en el origen interno (línea de modelo)" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+            </Expander>
+
+            <Expander Header="Rejilla modular">
+                <StackPanel>
+                    <TextBlock Text="Escribe una separación en milímetros por módulo, separadas por coma, punto y coma o salto de línea. Se respeta el orden y se crea una línea más que separaciones."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                            <TextBlock Text="Separaciones X (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="SeparacionesXTextBox" Text="6000; 6000; 6000; 6000"
+                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     MinHeight="72" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                            <TextBlock Text="Separaciones Y (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="SeparacionesYTextBox" Text="6000; 6000; 6000; 6000"
+                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     MinHeight="72" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Crear rejilla modular" Style="{StaticResource BotonPrimario}" Margin="0"
+                            Click="CrearRejillaModular_Click" />
+                </StackPanel>
+            </Expander>
+
+            <Expander Header="Sistema estructural multinivel">
+                <StackPanel>
+                    <TextBlock Text="Elige un nivel existente para iniciar y escribe una altura por piso en milímetros. Las nuevas plantas se generan por encima de ese nivel. Los suelos se dividen según la rejilla. Puedes omitir el suelo del nivel inicial para evitar duplicarlo al continuar una estructura hacia arriba."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Button Content="Actualizar tipos estructurales y de muro" Margin="0,0,0,10"
+                            Click="ActualizarConfiguracion_Click" />
+
+                    <TextBlock Text="Nivel existente desde donde iniciar" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="NivelBaseComboBox" Margin="0,0,0,8" />
+                    <TextBlock Text="Alturas entre niveles (mm)" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="AlturasPisosTextBox" Text="4000; 3500; 4200"
+                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             MinHeight="64" Margin="0,0,0,8" />
+
+                    <TextBlock Text="Tipos" Style="{StaticResource TextoSubseccion}" />
+                    <TextBlock Text="Columna" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="TipoColumnaComboBox" Margin="0,0,0,8" />
+                    <TextBlock Text="Viga" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="TipoVigaComboBox" Margin="0,0,0,8" />
+                    <TextBlock Text="Suelo (uno por nivel, incluido el 0)" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="TipoSueloComboBox" Margin="0,0,0,8" />
+                    <TextBlock Text="Muro (perímetro de cada piso; incluye muros cortina)" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="TipoMuroComboBox" Margin="0,0,0,8" />
+                    <TextBlock Text="Cimiento (uno bajo cada columna inferior)" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="TipoCimientoComboBox" Margin="0,0,0,8" />
+                    <TextBlock Text="Descenso del punto de inserción del cimiento desde el nivel base (mm)" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="DescensoCimientoTextBox" Text="1000" Margin="0,0,0,10"
+                             IsEnabled="{Binding IsChecked, ElementName=CrearCimientosCheckBox}" />
+
+                    <TextBlock Text="Opciones" Style="{StaticResource TextoSubseccion}" />
+                    <CheckBox x:Name="CrearCimientosCheckBox" Content="Crear cimientos y columnas de apoyo"
+                              IsChecked="True" />
+                    <CheckBox x:Name="CrearSueloNivelBaseCheckBox" Content="Crear suelo en el nivel inicial"
+                              IsChecked="True" />
+                    <CheckBox x:Name="UsarContornoCheckBox" Margin="0,2,0,10"
+                              ToolTip="Después de las rejillas, selecciona líneas rectas o arcos de modelo o de detalle que formen una figura cerrada. Muros, suelos y vigas de borde siguen ese contorno, también en las curvas; las columnas van en los cruces interiores, en los cruces de las rejillas con el contorno y en sus esquinas.">
+                        <TextBlock Text="Usar contorno dibujado con líneas (forma del edificio)" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <Button Style="{StaticResource BotonPrimario}" Margin="0"
+                            Click="CrearSistemaEstructural_Click">
+                        <TextBlock Text="Crear sistema estructural de varios pisos" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                </StackPanel>
+            </Expander>
+
+            <Expander Header="Pruebas de API" IsExpanded="False">
+                <Button Content="Mostrar diálogo de prueba" Margin="0"
+                        Click="MostrarDialogoDePrueba_Click" />
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </Page>
-

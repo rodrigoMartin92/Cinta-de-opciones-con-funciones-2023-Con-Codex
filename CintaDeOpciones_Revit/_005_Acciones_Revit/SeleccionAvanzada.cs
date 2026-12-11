@@ -8,11 +8,11 @@ using System.Linq;
 namespace CintaDeOpciones_Revit._005_Acciones_Revit
 {
     /// <summary>Categoría de modelo que tiene al menos una instancia en el documento.</summary>
-    internal sealed class CategoriaSeleccionable
+    public sealed class CategoriaSeleccionable
     {
-        internal int Id { get; set; }
-        internal string Nombre { get; set; }
-        internal int CantidadElementos { get; set; }
+        public int Id { get; set; }
+        public string Nombre { get; set; }
+        public int CantidadElementos { get; set; }
 
         public override string ToString()
         {
@@ -24,12 +24,24 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
     /// Parámetro que se puede usar para filtrar. Numérico: Double o Integer (salvo Sí/No).
     /// No numérico: texto, Sí/No y referencias a otros elementos (por ejemplo el nivel).
     /// </summary>
-    internal sealed class ParametroFiltrable
+    public sealed class ParametroFiltrable
     {
-        internal string Nombre { get; set; }
-        internal bool EsDeTipo { get; set; }
-        internal bool EsNumerico { get; set; }
-        internal string Unidad { get; set; }
+        public string Nombre { get; set; }
+        public bool EsDeTipo { get; set; }
+        public bool EsNumerico { get; set; }
+        public string Unidad { get; set; }
+
+        /// <summary>"Ejemplar" o "Tipo", para la columna Origen.</summary>
+        public string Origen
+        {
+            get { return EsDeTipo ? "Tipo" : "Ejemplar"; }
+        }
+
+        /// <summary>Unidad para la columna Unidad ("texto" en los no numéricos).</summary>
+        public string UnidadMostrada
+        {
+            get { return EsNumerico ? (Unidad ?? "") : "texto"; }
+        }
 
         /// <summary>Clave única: el mismo nombre puede existir como parámetro de ejemplar y de tipo.</summary>
         internal string Clave
@@ -74,7 +86,14 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
     internal sealed class ResultadoSeleccion
     {
         internal bool Cancelada { get; set; }
-        internal IList<string> Elementos { get; set; }
+        internal IList<ElementoSeleccionado> Elementos { get; set; }
+    }
+
+    /// <summary>Fila de la lista "Elementos seleccionados" del panel 2.</summary>
+    public sealed class ElementoSeleccionado
+    {
+        public string Nombre { get; set; }
+        public int Id { get; set; }
     }
 
     internal enum OperadorTexto
@@ -240,7 +259,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException)
             {
-                return new ResultadoSeleccion { Cancelada = true, Elementos = new List<string>() };
+                return new ResultadoSeleccion { Cancelada = true, Elementos = new List<ElementoSeleccionado>() };
             }
 
             List<ElementId> ids = referencias.Select(r => r.ElementId).Distinct().ToList();
@@ -269,10 +288,10 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             uiDocument.Selection.SetElementIds(ids);
 
             Document document = uiDocument.Document;
-            List<string> nombres = ids
+            List<ElementoSeleccionado> nombres = ids
                 .Select(id => document.GetElement(id))
                 .Where(e => e != null)
-                .Select(e => NombreVisible(e) + "  [" + e.Id.IntegerValue + "]")
+                .Select(e => new ElementoSeleccionado { Nombre = NombreVisible(e), Id = e.Id.IntegerValue })
                 .ToList();
 
             return new ResultadoSeleccion { Cancelada = false, Elementos = nombres };
@@ -387,26 +406,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             if (parametro.StorageType != StorageType.Double)
                 return false;
 
-            double interno = parametro.AsDouble();
-            valor = interno;
-
-            try
-            {
-                ForgeTypeId spec = parametro.Definition.GetDataType();
-                if (spec != null && UnitUtils.IsMeasurableSpec(spec))
-                {
-                    ForgeTypeId unidadProyecto = document.GetUnits().GetFormatOptions(spec).GetUnitTypeId();
-                    valor = UnitUtils.ConvertFromInternalUnits(interno, unidadProyecto);
-                    unidad = LabelUtils.GetLabelForUnit(unidadProyecto);
-                }
-            }
-            catch (Exception)
-            {
-                // Si Revit no informa la especialidad del parámetro se deja el valor interno.
-                valor = interno;
-                unidad = "";
-            }
-
+            // Longitudes en mm, áreas en m², volúmenes en m³ (ver UnidadesAddin).
+            UnidadesAddin.TryConvertir(document, parametro, out valor, out unidad);
             return true;
         }
 

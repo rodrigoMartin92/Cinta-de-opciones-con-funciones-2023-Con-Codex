@@ -5,103 +5,156 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="clr-namespace:CintaDeOpciones_Revit._003_PanelWPF_2"
       mc:Ignorable="d"
-      d:DesignHeight="1200"
+      d:DesignHeight="1300"
       d:DesignWidth="400"
-      Background="White">
+      Background="#F3F4F6"
+      FontFamily="Segoe UI"
+      FontSize="12"
+      Foreground="#1F2328">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
+                <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
     <!--
         Herramienta de selección avanzada, adaptada del Windows Forms
         "Formulario_EntregaCSharpIntroduccion" (proyecto 5 - Entrega CSharp base).
         Disposición vertical, igual que el Panel 1: todo se estira al ancho del panel.
+        Las tablas son DataGrid: se ordenan tocando el encabezado y se copian con Ctrl+C.
     -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="12">
-            <TextBlock Text="Selección avanzada"
-                       FontSize="18" FontWeight="SemiBold"
-                       TextWrapping="Wrap" Margin="0,0,0,6" />
-            <TextBlock Text="Elegí una categoría, un parámetro y una condición. Lo que selecciones queda seleccionado en Revit para usar las herramientas nativas. Una vez cargadas, las listas se actualizan solas cuando cambia el modelo."
-                       TextWrapping="Wrap" Margin="0,0,0,14" />
+        <StackPanel Margin="10">
+            <Border Style="{StaticResource Encabezado}">
+                <StackPanel>
+                    <TextBlock Text="Selección avanzada" Style="{StaticResource TextoTitulo}" />
+                    <TextBlock Text="Elegí una categoría, un parámetro y una condición. Lo que selecciones queda seleccionado en Revit para usar las herramientas nativas. Una vez cargadas, las listas se actualizan solas cuando cambia el modelo."
+                               Style="{StaticResource TextoAyuda}" Margin="0" />
+                </StackPanel>
+            </Border>
 
             <!-- 1. Categoría (listBox1 del formulario original) -->
-            <TextBlock Text="1. Categoría de elementos" FontWeight="Bold" Margin="0,0,0,6" />
-            <CheckBox x:Name="ChkCortables" Content="Categorías cortables" IsChecked="True"
-                      Margin="0,0,0,4" Checked="ChkTipoCategoria_Changed" Unchecked="ChkTipoCategoria_Changed" />
-            <CheckBox x:Name="ChkNoCortables" Content="Categorías no cortables" IsChecked="False"
-                      Margin="0,0,0,6" Checked="ChkTipoCategoria_Changed" Unchecked="ChkTipoCategoria_Changed" />
-            <Button x:Name="BtnCargarCategorias" Content="Cargar categorías del modelo"
-                    MinHeight="30" Margin="0,0,0,6"
-                    Click="BtnCargarCategorias_Click" />
-            <ListBox x:Name="LstCategorias" Height="160" Margin="0,0,0,12"
-                     SelectionChanged="LstCategorias_SelectionChanged" />
+            <Expander Header="1. Categoría de elementos">
+                <StackPanel>
+                    <CheckBox x:Name="ChkCortables" Content="Categorías cortables" IsChecked="True"
+                              Checked="ChkTipoCategoria_Changed" Unchecked="ChkTipoCategoria_Changed" />
+                    <CheckBox x:Name="ChkNoCortables" Content="Categorías no cortables" IsChecked="False"
+                              Checked="ChkTipoCategoria_Changed" Unchecked="ChkTipoCategoria_Changed" />
+                    <Button x:Name="BtnCargarCategorias" Content="Cargar categorías del modelo" Margin="0,2,0,8"
+                            Click="BtnCargarCategorias_Click" />
+                    <DataGrid x:Name="LstCategorias" Height="180" Margin="0"
+                              SelectionChanged="LstCategorias_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Categoría" Width="*" MinWidth="120" Binding="{Binding Nombre}" />
+                            <DataGridTextColumn Header="Elementos" Width="Auto" Binding="{Binding CantidadElementos}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Expander>
 
             <!-- 2. Parámetro (listBox2) -->
-            <TextBlock Text="2. Parámetro" FontWeight="Bold" Margin="0,0,0,6" />
-            <CheckBox x:Name="ChkNumericos" Content="Parámetros numéricos" IsChecked="True"
-                      Margin="0,0,0,4" Checked="ChkTipoParametro_Changed" Unchecked="ChkTipoParametro_Changed" />
-            <CheckBox x:Name="ChkNoNumericos" Content="Parámetros no numéricos (texto, Sí/No, nivel, material...)" IsChecked="False"
-                      Margin="0,0,0,6" Checked="ChkTipoParametro_Changed" Unchecked="ChkTipoParametro_Changed" />
-            <ListBox x:Name="LstPropiedades" Height="160" Margin="0,0,0,12"
-                     SelectionChanged="LstPropiedades_SelectionChanged" />
+            <Expander Header="2. Parámetro">
+                <StackPanel>
+                    <CheckBox x:Name="ChkNumericos" Content="Parámetros numéricos" IsChecked="True"
+                              Checked="ChkTipoParametro_Changed" Unchecked="ChkTipoParametro_Changed" />
+                    <CheckBox x:Name="ChkNoNumericos" IsChecked="False" Margin="0,2,0,8"
+                              Checked="ChkTipoParametro_Changed" Unchecked="ChkTipoParametro_Changed">
+                        <TextBlock Text="Parámetros no numéricos (texto, Sí/No, nivel, material...)" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <DataGrid x:Name="LstPropiedades" Height="180" Margin="0"
+                              SelectionChanged="LstPropiedades_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Parámetro" Width="*" MinWidth="120" Binding="{Binding Nombre}" />
+                            <DataGridTextColumn Header="Origen" Width="Auto" Binding="{Binding Origen}" />
+                            <DataGridTextColumn Header="Unidad" Width="Auto" Binding="{Binding UnidadMostrada}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Expander>
 
             <!-- 3. Condición: rango para numéricos, texto para no numéricos -->
-            <TextBlock Text="3. Condición" FontWeight="Bold" Margin="0,0,0,2" />
-            <TextBlock x:Name="TxtAyudaCondicion" Text="En unidades del proyecto. Vacío = sin límite."
-                       TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,6" />
+            <Expander Header="3. Condición">
+                <StackPanel>
+                    <TextBlock x:Name="TxtAyudaCondicion" Text="Longitudes en mm, áreas en m², volúmenes en m³. Vacío = sin límite."
+                               Style="{StaticResource TextoAyuda}" />
 
-            <Grid x:Name="PnlRango" Margin="0,0,0,12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="10" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="VALOR MINIMO" Margin="0,0,0,4" />
-                    <TextBox x:Name="TxtMinimo" MinHeight="24" VerticalContentAlignment="Center" Text="0"
-                             TextChanged="TxtCondicion_TextChanged" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Text="VALOR MAXIMO" Margin="0,0,0,4" />
-                    <TextBox x:Name="TxtMaximo" MinHeight="24" VerticalContentAlignment="Center" Text="30"
-                             TextChanged="TxtCondicion_TextChanged" />
-                </StackPanel>
-            </Grid>
+                    <Grid x:Name="PnlRango">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Valor mínimo" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtMinimo" Text="0"
+                                     TextChanged="TxtCondicion_TextChanged" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Valor máximo" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtMaximo" Text="30"
+                                     TextChanged="TxtCondicion_TextChanged" />
+                        </StackPanel>
+                    </Grid>
 
-            <StackPanel x:Name="PnlTexto" Visibility="Collapsed" Margin="0,0,0,12">
-                <TextBlock Text="El valor" Margin="0,0,0,4" />
-                <!-- El orden de los ítems coincide con el enum OperadorTexto -->
-                <ComboBox x:Name="CmbOperador" SelectedIndex="0" MinHeight="24" Margin="0,0,0,6"
-                          SelectionChanged="CmbOperador_SelectionChanged">
-                    <ComboBoxItem Content="contiene" />
-                    <ComboBoxItem Content="es igual a" />
-                    <ComboBoxItem Content="empieza con" />
-                    <ComboBoxItem Content="termina con" />
-                    <ComboBoxItem Content="no contiene" />
-                    <ComboBoxItem Content="es distinto de" />
-                </ComboBox>
-                <ComboBox x:Name="CmbValorTexto" IsEditable="True" MinHeight="24"
-                          TextBoxBase.TextChanged="TxtCondicion_TextChanged" />
-            </StackPanel>
+                    <StackPanel x:Name="PnlTexto" Visibility="Collapsed">
+                        <TextBlock Text="El valor" Style="{StaticResource TextoEtiqueta}" />
+                        <!-- El orden de los ítems coincide con el enum OperadorTexto -->
+                        <ComboBox x:Name="CmbOperador" SelectedIndex="0" Margin="0,0,0,6"
+                                  SelectionChanged="CmbOperador_SelectionChanged">
+                            <ComboBoxItem Content="contiene" />
+                            <ComboBoxItem Content="es igual a" />
+                            <ComboBoxItem Content="empieza con" />
+                            <ComboBoxItem Content="termina con" />
+                            <ComboBoxItem Content="no contiene" />
+                            <ComboBoxItem Content="es distinto de" />
+                        </ComboBox>
+                        <ComboBox x:Name="CmbValorTexto" IsEditable="True"
+                                  TextBoxBase.TextChanged="TxtCondicion_TextChanged" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
 
             <!-- 4. Selección (button2) -->
-            <TextBlock Text="4. Seleccionar" FontWeight="Bold" Margin="0,0,0,6" />
-            <Button x:Name="BtnSeleccionarCategoria" MinHeight="40" Margin="0,0,0,6" Padding="6,3"
-                    FontWeight="SemiBold" Click="BtnSeleccionarCategoria_Click">
-                <TextBlock Text="Seleccionar Categoria (elegir en pantalla)" TextWrapping="Wrap" TextAlignment="Center" />
-            </Button>
-            <Button x:Name="BtnSeleccionarTodos" MinHeight="34" Margin="0,0,0,8" Padding="6,3"
-                    Click="BtnSeleccionarTodos_Click">
-                <TextBlock Text="Seleccionar todos los que cumplen en la vista activa" TextWrapping="Wrap" TextAlignment="Center" />
-            </Button>
-            <TextBlock x:Name="TxtEstado" Text="Tocá &quot;Cargar categorías del modelo&quot; para empezar."
-                       TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,12" />
+            <Expander Header="4. Seleccionar">
+                <StackPanel>
+                    <Button x:Name="BtnSeleccionarCategoria" Style="{StaticResource BotonPrimario}"
+                            Click="BtnSeleccionarCategoria_Click">
+                        <TextBlock Text="Seleccionar Categoria (elegir en pantalla)" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                    <Button x:Name="BtnSeleccionarTodos" Click="BtnSeleccionarTodos_Click">
+                        <TextBlock Text="Seleccionar todos los que cumplen en la vista activa" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                    <TextBlock x:Name="TxtEstado" Text="Tocá &quot;Cargar categorías del modelo&quot; para empezar."
+                               Style="{StaticResource TextoAyuda}" Margin="0,2,0,0" />
+                </StackPanel>
+            </Expander>
 
             <!-- listBox3: elementos de la categoría con el valor del parámetro -->
-            <TextBlock Text="Elementos pertenecientes a la categoria" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,2" />
-            <TextBlock Text="✔ = cumple la condición" Foreground="DimGray" Margin="0,0,0,6" />
-            <ListBox x:Name="LstElementosCategoria" Height="180" Margin="0,0,0,12" />
+            <Expander Header="Elementos pertenecientes a la categoria">
+                <StackPanel>
+                    <TextBlock Text="✔ = cumple la condición. Tocá un encabezado para ordenar." Style="{StaticResource TextoAyuda}" />
+                    <DataGrid x:Name="LstElementosCategoria" Height="220" Margin="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="✔" Width="Auto" Binding="{Binding Marca}" />
+                            <DataGridTextColumn Header="Nombre" Width="*" MinWidth="100" Binding="{Binding Nombre}" />
+                            <DataGridTextColumn Header="Id" Width="Auto" Binding="{Binding Id}" />
+                            <DataGridTextColumn Header="Valor" Width="Auto" MinWidth="70" Binding="{Binding Valor}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Expander>
 
             <!-- listBox4: lo último que se seleccionó -->
-            <TextBlock Text="Elementos seleccionados" FontWeight="Bold" Margin="0,0,0,6" />
-            <ListBox x:Name="LstElementosSeleccionados" Height="140" />
+            <Expander Header="Elementos seleccionados">
+                <DataGrid x:Name="LstElementosSeleccionados" Height="160" Margin="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Nombre" Width="*" MinWidth="120" Binding="{Binding Nombre}" />
+                        <DataGridTextColumn Header="Id" Width="Auto" Binding="{Binding Id}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </Page>

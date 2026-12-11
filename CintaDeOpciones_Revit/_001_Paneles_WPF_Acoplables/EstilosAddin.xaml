@@ -1,0 +1,316 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Estilos compartidos por todos los paneles WPF del add-in.
+        Solo WPF nativo (sin librerías externas). Cada Page los incorpora con
+        ResourceDictionary.MergedDictionaries; los estilos sin x:Key se aplican solos
+        a Button, TextBox, ComboBox, CheckBox, Expander y DataGrid.
+        Colores: gris claro de Revit y azul Autodesk (#0696D7) como acento.
+    -->
+
+    <!-- Paleta -->
+    <Color x:Key="ColorAcento">#0696D7</Color>
+    <SolidColorBrush x:Key="Acento" Color="#0696D7" />
+    <SolidColorBrush x:Key="AcentoOscuro" Color="#0077B5" />
+    <SolidColorBrush x:Key="AcentoPresionado" Color="#005F92" />
+    <SolidColorBrush x:Key="AcentoSuave" Color="#E6F3FB" />
+    <SolidColorBrush x:Key="AcentoSeleccion" Color="#CDE8F7" />
+    <SolidColorBrush x:Key="FondoPanel" Color="#F3F4F6" />
+    <SolidColorBrush x:Key="FondoTarjeta" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FondoCabeceraTabla" Color="#F1F3F5" />
+    <SolidColorBrush x:Key="FondoFilaAlterna" Color="#F8FAFB" />
+    <SolidColorBrush x:Key="Borde" Color="#C9CFD5" />
+    <SolidColorBrush x:Key="BordeSuave" Color="#DDE1E5" />
+    <SolidColorBrush x:Key="TextoPrincipal" Color="#1F2328" />
+    <SolidColorBrush x:Key="TextoSecundario" Color="#5F6B76" />
+
+    <!-- Textos (con clave: se aplican a mano) -->
+    <Style x:Key="TextoTitulo" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="TextoAyuda" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TextoSecundario}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style x:Key="TextoEtiqueta" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TextoSecundario}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,3" />
+    </Style>
+    <Style x:Key="TextoSubseccion" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
+
+    <!-- Encabezado de cada panel: tarjeta blanca con barra de acento a la izquierda -->
+    <Style x:Key="Encabezado" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource FondoTarjeta}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+        <Setter Property="BorderThickness" Value="4,0,0,0" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+
+    <!-- Botón (secundario por defecto): bordes redondeados y estados hover/presionado -->
+    <Style TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource FondoTarjeta}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Borde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fondo"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Fondo" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource AcentoSuave}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource AcentoSeleccion}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Botón principal: la acción importante de cada sección -->
+    <Style x:Key="BotonPrimario" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{StaticResource Acento}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinHeight" Value="34" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource AcentoOscuro}" />
+                <Setter Property="BorderBrush" Value="{StaticResource AcentoOscuro}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource AcentoPresionado}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource AcentoPresionado}" />
+                <Setter Property="BorderBrush" Value="{StaticResource AcentoPresionado}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Campos -->
+    <Style TargetType="TextBox">
+        <Setter Property="BorderBrush" Value="{StaticResource Borde}" />
+        <Setter Property="Background" Value="{StaticResource FondoTarjeta}" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Style.Triggers>
+            <!-- Los campos de varias líneas escriben desde arriba -->
+            <Trigger Property="AcceptsReturn" Value="True">
+                <Setter Property="VerticalContentAlignment" Value="Top" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.55" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="ComboBox">
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+    </Style>
+
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,2,0,6" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <!-- Secciones plegables: tarjeta blanca con cabecera clicable y flecha -->
+    <Style TargetType="Expander">
+        <Setter Property="IsExpanded" Value="True" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <Border Background="{StaticResource FondoTarjeta}"
+                            BorderBrush="{StaticResource BordeSuave}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            SnapsToDevicePixels="True">
+                        <DockPanel>
+                            <ToggleButton DockPanel.Dock="Top"
+                                          Focusable="False"
+                                          Cursor="Hand"
+                                          FontWeight="SemiBold"
+                                          FontSize="13"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="FondoCabecera" Background="Transparent" Padding="12,9" CornerRadius="6">
+                                            <DockPanel>
+                                                <Path x:Name="Flecha"
+                                                      DockPanel.Dock="Right"
+                                                      Data="M 0 0 L 5 5 L 10 0"
+                                                      Stroke="{StaticResource TextoSecundario}"
+                                                      StrokeThickness="1.6"
+                                                      VerticalAlignment="Center"
+                                                      Margin="8,0,0,0"
+                                                      RenderTransformOrigin="0.5,0.5">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="0" />
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" />
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="FondoCabecera" Property="Background" Value="{StaticResource AcentoSuave}" />
+                                                <Setter TargetName="Flecha" Property="Stroke" Value="{StaticResource Acento}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="False">
+                                                <Setter TargetName="Flecha" Property="RenderTransform">
+                                                    <Setter.Value>
+                                                        <RotateTransform Angle="-90" />
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="Contenido" Margin="12,2,12,10" Visibility="Collapsed" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Contenido" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Tablas: solo lectura, ordenables por columna, filas alternas, copiables con Ctrl+C -->
+    <Style TargetType="DataGrid">
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="CanUserReorderColumns" Value="False" />
+        <Setter Property="CanUserSortColumns" Value="True" />
+        <Setter Property="CanUserResizeColumns" Value="True" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="SelectionUnit" Value="FullRow" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BordeSuave}" />
+        <Setter Property="Background" Value="{StaticResource FondoTarjeta}" />
+        <Setter Property="RowBackground" Value="{StaticResource FondoTarjeta}" />
+        <Setter Property="AlternatingRowBackground" Value="{StaticResource FondoFilaAlterna}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordeSuave}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+        <Setter Property="MinRowHeight" Value="24" />
+        <Setter Property="ClipboardCopyMode" Value="IncludeHeader" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="EnableRowVirtualization" Value="True" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{StaticResource FondoCabeceraTabla}" />
+        <Setter Property="Foreground" Value="{StaticResource TextoSecundario}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="6,5" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordeSuave}" />
+        <Setter Property="BorderThickness" Value="0,0,1,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+
+    <Style TargetType="DataGridRow">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource AcentoSuave}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="DataGridCell">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource AcentoSeleccion}" />
+                <Setter Property="Foreground" Value="{StaticResource TextoPrincipal}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Separador fino entre grupos de botones -->
+    <Style TargetType="Separator">
+        <Setter Property="Background" Value="{StaticResource BordeSuave}" />
+        <Setter Property="Margin" Value="0,6,0,8" />
+    </Style>
+</ResourceDictionary>

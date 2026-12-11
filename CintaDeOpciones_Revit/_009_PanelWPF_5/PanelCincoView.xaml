@@ -1,0 +1,144 @@
+﻿<Page x:Class="CintaDeOpciones_Revit._009_PanelWPF_5.PanelCincoView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="1200"
+      d:DesignWidth="400"
+      Background="#F3F4F6"
+      FontFamily="Segoe UI"
+      FontSize="12"
+      Foreground="#1F2328">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
+                <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Campos numéricos de este panel: heredan el estilo general de TextBox -->
+            <Style x:Key="Campo" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}" />
+        </ResourceDictionary>
+    </Page.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="10">
+            <Border Style="{StaticResource Encabezado}">
+                <StackPanel>
+                    <TextBlock Text="Ubicación precisa" Style="{StaticResource TextoTitulo}" />
+                    <TextBlock x:Name="TxtUnidades" Style="{StaticResource TextoAyuda}" Margin="0"
+                               Text="Trabaja sobre la selección actual de Revit. Distancias y coordenadas en mm, respecto del origen interno (el mismo origen que usa el WPF 0)." />
+                </StackPanel>
+            </Border>
+
+            <!-- Selección y punto de referencia -->
+            <Expander Header="Selección">
+                <StackPanel>
+                    <TextBlock x:Name="TxtSeleccion" Text="Seleccioná elementos en Revit." Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Punto de referencia" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="CmbReferencia" SelectedIndex="0" Margin="0,0,0,4"
+                              SelectionChanged="CmbReferencia_SelectionChanged">
+                        <!-- El orden coincide con el enum PuntoReferencia -->
+                        <ComboBoxItem Content="Ubicación (punto de inserción o inicio del eje)" />
+                        <ComboBoxItem Content="Punto medio del eje (o punto de inserción)" />
+                        <ComboBoxItem Content="Centro de la caja de límites" />
+                    </ComboBox>
+                    <TextBlock x:Name="TxtReferenciaActual" Text="" Style="{StaticResource TextoAyuda}" Margin="0" />
+                </StackPanel>
+            </Expander>
+
+            <!-- 1. Desplazamiento -->
+            <Expander Header="1. Mover por desplazamiento">
+                <StackPanel>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0"><TextBlock Text="ΔX (mm)" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtDx" Style="{StaticResource Campo}" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="ΔY (mm)" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtDy" Style="{StaticResource Campo}" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="ΔZ (mm)" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtDz" Style="{StaticResource Campo}" Text="0" /></StackPanel>
+                    </Grid>
+                    <Button Content="Mover selección" Style="{StaticResource BotonPrimario}" Click="BtnMoverDelta_Click" />
+                </StackPanel>
+            </Expander>
+
+            <!-- 2. A coordenada -->
+            <Expander Header="2. Mover a coordenada">
+                <StackPanel>
+                    <TextBlock Text="Lleva el punto de referencia del primer elemento a esta coordenada (la selección se mueve en bloque). Vacío = no cambia."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0"><TextBlock Text="X (mm)" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtX" Style="{StaticResource Campo}" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="Y (mm)" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtY" Style="{StaticResource Campo}" /></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="Z (mm)" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtZ" Style="{StaticResource Campo}" /></StackPanel>
+                    </Grid>
+                    <UniformGrid Columns="2">
+                        <Button Content="Copiar actual" Margin="0,0,3,0" Click="BtnCopiarReferencia_Click" />
+                        <Button Content="Mover a coordenada" Style="{StaticResource BotonPrimario}" Margin="3,0,0,0" Click="BtnMoverACoordenada_Click" />
+                    </UniformGrid>
+                </StackPanel>
+            </Expander>
+
+            <!-- 3. Extremos -->
+            <Expander Header="3. Extremos del eje (tuberías, vigas, conductos, muros)">
+                <StackPanel>
+                    <TextBlock Text="Un solo elemento con eje recto. Vacío = no cambia."
+                               Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Inicio (mm)" Style="{StaticResource TextoSubseccion}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0"><TextBlock Text="X" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtInicioX" Style="{StaticResource Campo}" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="Y" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtInicioY" Style="{StaticResource Campo}" /></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="Z" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtInicioZ" Style="{StaticResource Campo}" /></StackPanel>
+                    </Grid>
+                    <TextBlock Text="Fin (mm)" Style="{StaticResource TextoSubseccion}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0"><TextBlock Text="X" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtFinX" Style="{StaticResource Campo}" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="Y" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtFinY" Style="{StaticResource Campo}" /></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="Z" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtFinZ" Style="{StaticResource Campo}" /></StackPanel>
+                    </Grid>
+                    <UniformGrid Columns="2">
+                        <Button Content="Copiar actuales" Margin="0,0,3,0" Click="BtnCopiarExtremos_Click" />
+                        <Button Content="Aplicar extremos" Style="{StaticResource BotonPrimario}" Margin="3,0,0,0" Click="BtnAplicarExtremos_Click" />
+                    </UniformGrid>
+                </StackPanel>
+            </Expander>
+
+            <!-- 4. Rotar -->
+            <Expander Header="4. Rotar">
+                <StackPanel>
+                    <TextBlock Text="Cada elemento gira alrededor de un eje vertical por su punto de referencia. Positivo = antihorario."
+                               Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Ángulo (grados)" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="TxtAngulo" Style="{StaticResource Campo}" Text="90" Margin="0,0,0,6" />
+                    <Button Content="Rotar selección" Style="{StaticResource BotonPrimario}" Click="BtnRotar_Click" />
+                </StackPanel>
+            </Expander>
+
+            <TextBlock x:Name="TxtEstado" Text="" Style="{StaticResource TextoAyuda}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

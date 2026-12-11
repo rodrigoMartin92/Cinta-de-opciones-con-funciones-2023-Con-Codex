@@ -9,6 +9,7 @@ using CintaDeOpciones_Revit._003_PanelWPF_2;
 using CintaDeOpciones_Revit._006_PanelWPF_3;
 using CintaDeOpciones_Revit._007_PanelWPF_4;
 using CintaDeOpciones_Revit._008_PanelWPF_0;
+using CintaDeOpciones_Revit._009_PanelWPF_5;
 
 namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
 {
@@ -69,6 +70,14 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
                 assemblyPath,
                 typeof(TogglePanelCuatroCommand).FullName,
                 "iconA4.png");
+
+            AddPanelButton(
+                panelUno,
+                "MostrarPanelCinco",
+                "Panel WPF 5",
+                assemblyPath,
+                typeof(TogglePanelCincoCommand).FullName,
+                "iconA5.png");
 
         }
 

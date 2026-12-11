@@ -4,9 +4,20 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
-      d:DesignHeight="800"
+      d:DesignHeight="1000"
       d:DesignWidth="400"
-      Background="White">
+      Background="#F3F4F6"
+      FontFamily="Segoe UI"
+      FontSize="12"
+      Foreground="#1F2328">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
+                <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
     <!--
         Panel 4: planos y vistas (creación automática de planos con vistas y etiquetas,
         y manipulación de planos y vistas existentes).
@@ -14,28 +25,57 @@
         Misma disposición vertical y ancho adaptativo que los Paneles 1, 2 y 3.
     -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="12">
-            <TextBlock Text="Planos y vistas"
-                       FontSize="18" FontWeight="SemiBold"
-                       TextWrapping="Wrap" Margin="0,0,0,6" />
-            <TextBlock Text="Crea planos automáticamente con sus vistas y etiquetas, y permite modificar en bloque planos y vistas existentes."
-                       TextWrapping="Wrap" Margin="0,0,0,14" />
-
-            <GroupBox Header="1. Crear planos automáticamente" Margin="0,0,0,10">
-                <StackPanel Margin="4">
-                    <TextBlock Text="Cartela, vistas a colocar, escala y etiquetado." Foreground="DimGray" TextWrapping="Wrap" Margin="0,0,0,6" />
-                    <Button x:Name="BtnCrearPlanos" Content="Crear planos" MinHeight="34" IsEnabled="False"
-                            Click="BtnCrearPlanos_Click" />
+        <StackPanel Margin="10">
+            <Border Style="{StaticResource Encabezado}">
+                <StackPanel>
+                    <TextBlock Text="Planos y vistas" Style="{StaticResource TextoTitulo}" />
+                    <TextBlock Text="Crea planos automáticamente con sus vistas y etiquetas, y permite modificar en bloque planos y vistas existentes."
+                               Style="{StaticResource TextoAyuda}" Margin="0" />
                 </StackPanel>
-            </GroupBox>
+            </Border>
 
-            <GroupBox Header="2. Editar planos existentes" Margin="0,0,0,10">
-                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
-            </GroupBox>
+            <Expander Header="1. Crear planos automáticamente">
+                <StackPanel>
+                    <TextBlock Text="Cartela, vistas a colocar, escala y etiquetado." Style="{StaticResource TextoAyuda}" />
+                    <Button x:Name="BtnCrearPlanos" Content="Crear planos" Style="{StaticResource BotonPrimario}"
+                            Margin="0" IsEnabled="False" Click="BtnCrearPlanos_Click" />
+                </StackPanel>
+            </Expander>
 
-            <GroupBox Header="3. Editar vistas existentes" Margin="0,0,0,10">
-                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
-            </GroupBox>
+            <Expander Header="2. Editar planos existentes">
+                <TextBlock Text="En construcción." Style="{StaticResource TextoAyuda}" Margin="0" />
+            </Expander>
+
+            <Expander Header="3. Editar vistas existentes">
+                <StackPanel>
+                    <TextBlock Text="Por ahora solo consulta. Longitudes en mm, respecto del origen interno. Tocá un encabezado para ordenar."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Button Content="↻ Cargar / actualizar vistas" Click="BtnCargarVistas_Click" />
+                    <TextBlock Text="Buscar vista" Style="{StaticResource TextoEtiqueta}" Margin="0,4,0,3" />
+                    <TextBox x:Name="TxtBuscarVista" Margin="0,0,0,8"
+                             TextChanged="TxtBuscarVista_TextChanged" />
+                    <DataGrid x:Name="LstVistas" Height="220"
+                              SelectionChanged="LstVistas_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Vista" Width="*" MinWidth="120" Binding="{Binding Nombre}" />
+                            <DataGridTextColumn Header="Tipo" Width="Auto" MinWidth="70" Binding="{Binding Tipo}" />
+                            <DataGridTextColumn Header="Id" Width="Auto" Binding="{Binding Id}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="TxtEstadoVistas" Text="" Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Datos de la vista" Style="{StaticResource TextoSubseccion}" />
+                    <!-- Sin ordenar: las filas siguen un orden lógico por grupos -->
+                    <DataGrid x:Name="LstDatosVista" Height="380" Margin="0" CanUserSortColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Concepto" Width="*" MinWidth="110" Binding="{Binding Concepto}" />
+                            <DataGridTextColumn Header="X" Width="Auto" MinWidth="55" Binding="{Binding X}" />
+                            <DataGridTextColumn Header="Y" Width="Auto" MinWidth="55" Binding="{Binding Y}" />
+                            <DataGridTextColumn Header="Z" Width="Auto" MinWidth="55" Binding="{Binding Z}" />
+                            <DataGridTextColumn Header="Valor" Width="Auto" MinWidth="80" Binding="{Binding Valor}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </Page>
