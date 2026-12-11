@@ -66,6 +66,12 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             Enqueue(new PendingRequest(callback));
         }
 
+        /// <summary>Encola código que debe correr en contexto de la API de Revit.</summary>
+        internal void EnqueueAccion(Action<UIApplication> accion)
+        {
+            Enqueue(new PendingRequest(RequestId.EjecutarAccion, accion));
+        }
+
         private void Enqueue(PendingRequest request)
         {
             if (request == null || request.Id == RequestId.None)
@@ -175,6 +181,10 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
 
                 case RequestId.CargarConfiguracionSistemaEstructural:
                     CreadorSistemaEstructural.CargarConfiguracion(uiApplication, request.CallbackConfiguracion);
+                    break;
+
+                case RequestId.EjecutarAccion:
+                    request.Accion(uiApplication);
                     break;
 
                 case RequestId.MostrarDialogoDePrueba:

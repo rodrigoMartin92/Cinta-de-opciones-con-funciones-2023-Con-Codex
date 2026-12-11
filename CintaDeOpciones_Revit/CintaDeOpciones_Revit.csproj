@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -66,6 +66,7 @@
     <Compile Include="_004_ExternalEvents\ConfiguracionSistemaEstructural.cs" />
     <Compile Include="_004_ExternalEvents\RequestHandler.cs" />
     <Compile Include="_005_Acciones_Revit\ConsultaCategorias.cs" />
+    <Compile Include="_005_Acciones_Revit\SeleccionAvanzada.cs" />
     <Compile Include="_002_PanelWPF_1\TogglePanelUnoCommand.cs" />
     <Compile Include="_002_PanelWPF_1\PanelUnoView.xaml.cs">
       <DependentUpon>PanelUnoView.xaml</DependentUpon>
@@ -73,6 +74,10 @@
     <Compile Include="_003_PanelWPF_2\TogglePanelDosCommand.cs" />
     <Compile Include="_003_PanelWPF_2\PanelDosView.xaml.cs">
       <DependentUpon>PanelDosView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="_006_PanelWPF_3\TogglePanelTresCommand.cs" />
+    <Compile Include="_006_PanelWPF_3\PanelTresView.xaml.cs">
+      <DependentUpon>PanelTresView.xaml</DependentUpon>
     </Compile>
     <Compile Include="_005_Acciones_Revit\ActivacionFuncionesExternas.cs" />
     <Compile Include="_005_Acciones_Revit\FiltroDeSeleccionDeCategoriaMultiple.cs" />
@@ -114,6 +119,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="_003_PanelWPF_2\PanelDosView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="_006_PanelWPF_3\PanelTresView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

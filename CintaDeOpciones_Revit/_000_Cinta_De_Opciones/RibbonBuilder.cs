@@ -2,10 +2,11 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CintaDeOpciones_Revit._002_PanelWPF_1;
 using CintaDeOpciones_Revit._003_PanelWPF_2;
-using CintaDeOpciones_Revit._005_Acciones_Revit;
+using CintaDeOpciones_Revit._006_PanelWPF_3;
 
 namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
 {
@@ -23,7 +24,6 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
 
             RibbonPanel panelUno = application.CreateRibbonPanel(TabName, "Panel 1");
             RibbonPanel panelDos = application.CreateRibbonPanel(TabName, "Panel 2");
-            RibbonPanel panelConsultas = application.CreateRibbonPanel(TabName, "Consultas del modelo");
             string assemblyPath = Assembly.GetExecutingAssembly().Location;
 
             AddPanelButton(
@@ -34,42 +34,24 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
                 typeof(TogglePanelUnoCommand).FullName,
                 "iconA1.png");
 
+            // Los botones que muestran u ocultan los formularios WPF van juntos en el Panel 1.
+            // El Panel 2 queda disponible para otros botones.
             AddPanelButton(
-                panelDos,
+                panelUno,
                 "MostrarPanelDos",
                 "Panel WPF 2",
                 assemblyPath,
                 typeof(TogglePanelDosCommand).FullName,
                 "iconA2.png");
 
-            // Las funciones de consulta son comandos independientes: el botón
-            // solamente los activa y la lógica está en clases especializadas.
-            AddCommandButton(
-                panelConsultas,
-                "MostrarAlmacenamientoSeleccion",
-                "Parámetros\nseleccionados",
+            AddPanelButton(
+                panelUno,
+                "MostrarPanelTres",
+                "Panel WPF 3",
                 assemblyPath,
-                typeof(MostrarAlmacenamientoSeleccionCommand).FullName,
-                "iconA3.png",
-                "Muestra el tipo de almacenamiento y el valor de los parámetros de los elementos seleccionados.");
+                typeof(TogglePanelTresCommand).FullName,
+                "iconA3.png");
 
-            AddCommandButton(
-                panelConsultas,
-                "MostrarResumenCategorias",
-                "Resumen por\ncategoría",
-                assemblyPath,
-                typeof(MostrarResumenCategoriasCommand).FullName,
-                "iconA4.png",
-                "Cuenta las instancias del documento agrupándolas por categoría.");
-
-            AddCommandButton(
-                panelConsultas,
-                "MostrarElementosEnOrigen",
-                "Elementos en\nel origen",
-                assemblyPath,
-                typeof(MostrarElementosEnOrigenCommand).FullName,
-                "iconA5.png",
-                "Busca instancias cuya caja envolvente contiene el punto (0,0,0).");
         }
 
         private static void AddCommandButton(
@@ -95,7 +77,8 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
             }
 
             button.ToolTip = toolTip;
-            button.LargeImage = LoadEmbeddedIcon(iconName);
+            button.LargeImage = LoadEmbeddedIcon(iconName, 32);
+            button.Image = LoadEmbeddedIcon(iconName, 16);
         }
 
         private static void AddPanelButton(
@@ -120,14 +103,17 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
             }
 
             button.ToolTip = "Mostrar u ocultar " + displayName + ".";
-            button.LargeImage = LoadEmbeddedIcon(iconName);
+            button.LargeImage = LoadEmbeddedIcon(iconName, 32);
+            button.Image = LoadEmbeddedIcon(iconName, 16);
         }
 
         /// <summary>
-        /// Lee el icono incluido en el ensamblado. Así el complemento no depende
-        /// de una ruta local de Dropbox u otra carpeta de desarrollo.
+        /// Lee el icono incluido en el ensamblado y lo devuelve de tamaño x tamaño píxeles
+        /// a 96 ppp. Los PNG guardados a 72 ppp (como los de Imagenes\Iconos) WPF los
+        /// agranda un 33 %, y por eso los íconos se veían más grandes que los nativos.
+        /// Revit usa 32x32 para el ícono grande y 16x16 para el chico.
         /// </summary>
-        private static BitmapImage LoadEmbeddedIcon(string fileName)
+        private static BitmapSource LoadEmbeddedIcon(string fileName, int size)
         {
             string resourceName = "CintaDeOpciones_Revit.Imagenes.Iconos." + fileName;
             Assembly assembly = Assembly.GetExecutingAssembly();
@@ -144,9 +130,28 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
                 image.BeginInit();
                 image.CacheOption = BitmapCacheOption.OnLoad;
                 image.StreamSource = stream;
+                image.DecodePixelWidth = size;
+                image.DecodePixelHeight = size;
                 image.EndInit();
-                image.Freeze();
-                return image;
+
+                // Se copian los píxeles a una imagen nueva a 96 ppp para que
+                // 1 píxel = 1 unidad de WPF, sin importar el ppp del archivo.
+                FormatConvertedBitmap converted = new FormatConvertedBitmap(image, PixelFormats.Pbgra32, null, 0);
+                int stride = converted.PixelWidth * 4;
+                byte[] pixels = new byte[stride * converted.PixelHeight];
+                converted.CopyPixels(pixels, stride, 0);
+
+                BitmapSource icon = BitmapSource.Create(
+                    converted.PixelWidth,
+                    converted.PixelHeight,
+                    96,
+                    96,
+                    PixelFormats.Pbgra32,
+                    null,
+                    pixels,
+                    stride);
+                icon.Freeze();
+                return icon;
             }
         }
     }

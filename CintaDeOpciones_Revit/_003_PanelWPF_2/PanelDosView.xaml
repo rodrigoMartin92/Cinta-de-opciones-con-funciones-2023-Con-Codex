@@ -1,14 +1,107 @@
 ﻿<Page x:Class="CintaDeOpciones_Revit._003_PanelWPF_2.PanelDosView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:CintaDeOpciones_Revit._003_PanelWPF_2"
-             mc:Ignorable="d" 
-             d:DesignHeight="800" d:DesignWidth="400"
-             Background="White">
-    <Grid>
-        <Button Content="Listar categorías con instancias" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top" Click="MostrarCategorias_Click"/>
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:local="clr-namespace:CintaDeOpciones_Revit._003_PanelWPF_2"
+      mc:Ignorable="d"
+      d:DesignHeight="1200"
+      d:DesignWidth="400"
+      Background="White">
+    <!--
+        Herramienta de selección avanzada, adaptada del Windows Forms
+        "Formulario_EntregaCSharpIntroduccion" (proyecto 5 - Entrega CSharp base).
+        Disposición vertical, igual que el Panel 1: todo se estira al ancho del panel.
+    -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12">
+            <TextBlock Text="Selección avanzada"
+                       FontSize="18" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Margin="0,0,0,6" />
+            <TextBlock Text="Elegí una categoría, un parámetro y una condición. Lo que selecciones queda seleccionado en Revit para usar las herramientas nativas. Una vez cargadas, las listas se actualizan solas cuando cambia el modelo."
+                       TextWrapping="Wrap" Margin="0,0,0,14" />
 
-    </Grid>
+            <!-- 1. Categoría (listBox1 del formulario original) -->
+            <TextBlock Text="1. Categoría de elementos" FontWeight="Bold" Margin="0,0,0,6" />
+            <CheckBox x:Name="ChkCortables" Content="Categorías cortables" IsChecked="True"
+                      Margin="0,0,0,4" Checked="ChkTipoCategoria_Changed" Unchecked="ChkTipoCategoria_Changed" />
+            <CheckBox x:Name="ChkNoCortables" Content="Categorías no cortables" IsChecked="False"
+                      Margin="0,0,0,6" Checked="ChkTipoCategoria_Changed" Unchecked="ChkTipoCategoria_Changed" />
+            <Button x:Name="BtnCargarCategorias" Content="Cargar categorías del modelo"
+                    MinHeight="30" Margin="0,0,0,6"
+                    Click="BtnCargarCategorias_Click" />
+            <ListBox x:Name="LstCategorias" Height="160" Margin="0,0,0,12"
+                     SelectionChanged="LstCategorias_SelectionChanged" />
+
+            <!-- 2. Parámetro (listBox2) -->
+            <TextBlock Text="2. Parámetro" FontWeight="Bold" Margin="0,0,0,6" />
+            <CheckBox x:Name="ChkNumericos" Content="Parámetros numéricos" IsChecked="True"
+                      Margin="0,0,0,4" Checked="ChkTipoParametro_Changed" Unchecked="ChkTipoParametro_Changed" />
+            <CheckBox x:Name="ChkNoNumericos" Content="Parámetros no numéricos (texto, Sí/No, nivel, material...)" IsChecked="False"
+                      Margin="0,0,0,6" Checked="ChkTipoParametro_Changed" Unchecked="ChkTipoParametro_Changed" />
+            <ListBox x:Name="LstPropiedades" Height="160" Margin="0,0,0,12"
+                     SelectionChanged="LstPropiedades_SelectionChanged" />
+
+            <!-- 3. Condición: rango para numéricos, texto para no numéricos -->
+            <TextBlock Text="3. Condición" FontWeight="Bold" Margin="0,0,0,2" />
+            <TextBlock x:Name="TxtAyudaCondicion" Text="En unidades del proyecto. Vacío = sin límite."
+                       TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,6" />
+
+            <Grid x:Name="PnlRango" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="VALOR MINIMO" Margin="0,0,0,4" />
+                    <TextBox x:Name="TxtMinimo" MinHeight="24" VerticalContentAlignment="Center" Text="0"
+                             TextChanged="TxtCondicion_TextChanged" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="VALOR MAXIMO" Margin="0,0,0,4" />
+                    <TextBox x:Name="TxtMaximo" MinHeight="24" VerticalContentAlignment="Center" Text="30"
+                             TextChanged="TxtCondicion_TextChanged" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel x:Name="PnlTexto" Visibility="Collapsed" Margin="0,0,0,12">
+                <TextBlock Text="El valor" Margin="0,0,0,4" />
+                <!-- El orden de los ítems coincide con el enum OperadorTexto -->
+                <ComboBox x:Name="CmbOperador" SelectedIndex="0" MinHeight="24" Margin="0,0,0,6"
+                          SelectionChanged="CmbOperador_SelectionChanged">
+                    <ComboBoxItem Content="contiene" />
+                    <ComboBoxItem Content="es igual a" />
+                    <ComboBoxItem Content="empieza con" />
+                    <ComboBoxItem Content="termina con" />
+                    <ComboBoxItem Content="no contiene" />
+                    <ComboBoxItem Content="es distinto de" />
+                </ComboBox>
+                <ComboBox x:Name="CmbValorTexto" IsEditable="True" MinHeight="24"
+                          TextBoxBase.TextChanged="TxtCondicion_TextChanged" />
+            </StackPanel>
+
+            <!-- 4. Selección (button2) -->
+            <TextBlock Text="4. Seleccionar" FontWeight="Bold" Margin="0,0,0,6" />
+            <Button x:Name="BtnSeleccionarCategoria" MinHeight="40" Margin="0,0,0,6" Padding="6,3"
+                    FontWeight="SemiBold" Click="BtnSeleccionarCategoria_Click">
+                <TextBlock Text="Seleccionar Categoria (elegir en pantalla)" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+            <Button x:Name="BtnSeleccionarTodos" MinHeight="34" Margin="0,0,0,8" Padding="6,3"
+                    Click="BtnSeleccionarTodos_Click">
+                <TextBlock Text="Seleccionar todos los que cumplen en la vista activa" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+            <TextBlock x:Name="TxtEstado" Text="Tocá &quot;Cargar categorías del modelo&quot; para empezar."
+                       TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,12" />
+
+            <!-- listBox3: elementos de la categoría con el valor del parámetro -->
+            <TextBlock Text="Elementos pertenecientes a la categoria" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,2" />
+            <TextBlock Text="✔ = cumple la condición" Foreground="DimGray" Margin="0,0,0,6" />
+            <ListBox x:Name="LstElementosCategoria" Height="180" Margin="0,0,0,12" />
+
+            <!-- listBox4: lo último que se seleccionó -->
+            <TextBlock Text="Elementos seleccionados" FontWeight="Bold" Margin="0,0,0,6" />
+            <ListBox x:Name="LstElementosSeleccionados" Height="140" />
+        </StackPanel>
+    </ScrollViewer>
 </Page>

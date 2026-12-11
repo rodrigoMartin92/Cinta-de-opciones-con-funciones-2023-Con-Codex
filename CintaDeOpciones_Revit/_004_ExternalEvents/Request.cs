@@ -1,3 +1,4 @@
+using Autodesk.Revit.UI;
 using System;
 using System.Collections.Generic;
 
@@ -18,7 +19,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         EtiquetarColumnas = 9,
         CrearRejillaModular = 10,
         CrearSistemaEstructural = 11,
-        CargarConfiguracionSistemaEstructural = 12
+        CargarConfiguracionSistemaEstructural = 12,
+        EjecutarAccion = 13
     }
 
     /// <summary>
@@ -42,6 +44,7 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         internal bool CrearSueloNivelBase { get; private set; }
         internal bool UsarContorno { get; private set; }
         internal Action<ConfiguracionSistemaEstructural> CallbackConfiguracion { get; private set; }
+        internal Action<UIApplication> Accion { get; private set; }
 
         internal PendingRequest(RequestId id)
         {
@@ -100,6 +103,21 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
 
             Id = RequestId.CargarConfiguracionSistemaEstructural;
             CallbackConfiguracion = callbackConfiguracion;
+        }
+
+        /// <summary>
+        /// Solicitud genérica: ejecuta el código indicado dentro del contexto de Revit.
+        /// La usa el Panel 2 (selección avanzada) para leer el modelo y seleccionar.
+        /// </summary>
+        internal PendingRequest(RequestId id, Action<UIApplication> accion)
+        {
+            if (id != RequestId.EjecutarAccion)
+                throw new ArgumentException("Este constructor solo admite RequestId.EjecutarAccion.", "id");
+            if (accion == null)
+                throw new ArgumentNullException("accion");
+
+            Id = id;
+            Accion = accion;
         }
     }
 }

@@ -1,10 +1,13 @@
-﻿using Autodesk.Revit.UI;
+﻿using Autodesk.Revit.DB.Events;
+using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Events;
 using System;
 using CintaDeOpciones_Revit._000_Cinta_De_Opciones;
 using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
 using CintaDeOpciones_Revit._002_PanelWPF_1;
 using CintaDeOpciones_Revit._003_PanelWPF_2;
 using CintaDeOpciones_Revit._004_ExternalEvents;
+using CintaDeOpciones_Revit._006_PanelWPF_3;
 
 namespace CintaDeOpciones_Revit
 {
@@ -18,6 +21,7 @@ namespace CintaDeOpciones_Revit
         private RequestHandler _requestHandler;
         private PanelUnoView _panelUno;
         private PanelDosView _panelDos;
+        private PanelTresView _panelTres;
 
         /// <summary>
         /// Inicializa una sola vez los recursos compartidos, los paneles
@@ -37,6 +41,7 @@ namespace CintaDeOpciones_Revit
                 // configuración para el sistema de acoplamiento de Revit.
                 _panelUno = new PanelUnoView(_requestHandler);
                 _panelDos = new PanelDosView(_requestHandler);
+                _panelTres = new PanelTresView(_requestHandler);
 
                 RegisterPane(
                     application,
@@ -50,8 +55,19 @@ namespace CintaDeOpciones_Revit
                     DockablePaneIds.PanelDosTitle,
                     _panelDos);
 
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelTres,
+                    DockablePaneIds.PanelTresTitle,
+                    _panelTres);
+
                 // La cinta contiene comandos que muestran u ocultan los paneles.
                 RibbonBuilder.CreateRibbon(application);
+
+                // El Panel 2 recarga sus listas cuando cambia el modelo (mover, copiar,
+                // borrar...) o cuando se pasa a otro documento.
+                application.ControlledApplication.DocumentChanged += OnDocumentChanged;
+                application.ViewActivated += OnViewActivated;
 
                 return Result.Succeeded;
             }
@@ -60,6 +76,7 @@ namespace CintaDeOpciones_Revit
                 DisposeExternalEvent();
                 _panelUno = null;
                 _panelDos = null;
+                _panelTres = null;
                 _requestHandler = null;
                 TaskDialog.Show("Error al iniciar el complemento", ex.ToString());
                 return Result.Failed;
@@ -72,9 +89,12 @@ namespace CintaDeOpciones_Revit
         /// </summary>
         public Result OnShutdown(UIControlledApplication application)
         {
+            application.ControlledApplication.DocumentChanged -= OnDocumentChanged;
+            application.ViewActivated -= OnViewActivated;
             DisposeExternalEvent();
             _panelUno = null;
             _panelDos = null;
+                _panelTres = null;
             _requestHandler = null;
             return Result.Succeeded;
         }
@@ -90,6 +110,34 @@ namespace CintaDeOpciones_Revit
         {
             DockablePaneId paneId = new DockablePaneId(guid);
             application.RegisterDockablePane(paneId, title, provider);
+        }
+
+        private void OnDocumentChanged(object sender, DocumentChangedEventArgs e)
+        {
+            if (_panelDos != null)
+                _panelDos.NotificarCambioModelo();
+        }
+
+        private void OnViewActivated(object sender, ViewActivatedEventArgs e)
+        {
+            if (_panelDos == null)
+                return;
+
+            // Solo interesa cuando cambia el documento, no cada cambio de vista.
+            bool mismoDocumento = false;
+            try
+            {
+                mismoDocumento = e.PreviousActiveView != null
+                    && e.PreviousActiveView.Document != null
+                    && e.PreviousActiveView.Document.Equals(e.Document);
+            }
+            catch (Exception)
+            {
+                // La vista anterior puede pertenecer a un documento ya cerrado.
+            }
+
+            if (!mismoDocumento)
+                _panelDos.NotificarCambioModelo();
         }
 
         private void DisposeExternalEvent()

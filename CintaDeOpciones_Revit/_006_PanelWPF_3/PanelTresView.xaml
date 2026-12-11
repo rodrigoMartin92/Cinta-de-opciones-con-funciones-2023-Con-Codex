@@ -1,0 +1,40 @@
+﻿<Page x:Class="CintaDeOpciones_Revit._006_PanelWPF_3.PanelTresView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="800"
+      d:DesignWidth="400"
+      Background="White">
+    <!--
+        Panel 3: generador de edificio completo (rejilla, estructura e instalaciones).
+        Por ahora es solo el esqueleto; cada sección se va completando de a poco.
+        Misma disposición vertical y ancho adaptativo que los Paneles 1 y 2.
+    -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12">
+            <TextBlock Text="Generador de edificio"
+                       FontSize="18" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Margin="0,0,0,6" />
+            <TextBlock Text="Crea un edificio completo de forma automática: rejilla, estructura de varios pisos e instalaciones."
+                       TextWrapping="Wrap" Margin="0,0,0,14" />
+
+            <GroupBox Header="1. Rejilla y niveles" Margin="0,0,0,10">
+                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
+            </GroupBox>
+
+            <GroupBox Header="2. Estructura" Margin="0,0,0,10">
+                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
+            </GroupBox>
+
+            <GroupBox Header="3. Instalaciones" Margin="0,0,0,10">
+                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
+            </GroupBox>
+
+            <Button x:Name="BtnCrearEdificio" Content="Crear edificio"
+                    MinHeight="40" FontWeight="SemiBold" IsEnabled="False"
+                    Click="BtnCrearEdificio_Click" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
