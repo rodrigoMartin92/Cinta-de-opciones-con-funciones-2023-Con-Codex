@@ -43,7 +43,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             double foundationDropMm,
             string baseLevelUniqueId,
             bool createFoundations,
-            bool createFloorAtBaseLevel)
+            bool createFloorAtBaseLevel,
+            bool useDrawnContour)
         {
             Enqueue(new PendingRequest(
                 floorHeightsMm,
@@ -55,7 +56,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                 foundationDropMm,
                 baseLevelUniqueId,
                 createFoundations,
-                createFloorAtBaseLevel));
+                createFloorAtBaseLevel,
+                useDrawnContour));
         }
 
         /// <summary>Solicita niveles y tipos desde el contexto seguro de la API de Revit.</summary>

@@ -126,6 +126,18 @@ Se quitó la suscripción anterior a `DocumentChanged`: estaba dentro de `ViewAc
 
 `DocumentChanged` es un evento de solo lectura. Es apropiado para observar cambios; no para modificar el documento dentro del callback. Para cambios disparados automáticamente por modificaciones del modelo, revisa el framework `IUpdater`; para botones WPF, usa `ExternalEvent`.
 
+## Sistema estructural con contorno dibujado
+
+En el Panel WPF 1, la casilla **Usar contorno dibujado con líneas** cambia cómo se arma el edificio:
+
+1. Se seleccionan las rejillas, como siempre (rectas y paralelas a X/Y).
+2. Después se seleccionan líneas rectas de modelo o de detalle que formen una sola figura cerrada, sin ramas ni cruces. También se pueden preseleccionar junto con las rejillas.
+3. Muros y suelos siguen ese contorno: un muro por lado y piso, con el eje sobre la línea, y un solo suelo por nivel con la forma del contorno.
+4. Hay columnas en las esquinas del contorno, donde cada eje de rejilla corta el contorno y en los cruces de rejillas que quedan dentro. Las columnas más cercanas que 50 mm se fusionan en una sola.
+5. Las vigas recorren los ejes de rejilla solo por dentro del contorno, y también los lados del contorno, uniendo las columnas que quedan sobre cada lado.
+
+La geometría en planta se calcula en `GeometriaContorno.cs`, sin crear elementos. `CreadorSistemaEstructural` usa ese resultado para crear niveles, columnas, vigas, suelos, muros y cimientos. Sin la casilla, la herramienta conserva el comportamiento rectangular original.
+
 ## Construcción e instalación
 
 El proyecto referencia las DLL de Revit desde `$(ProgramW6432)\Autodesk\Revit 2023`. En Visual Studio, compila la solución con la configuración `Debug` o `Release`. El post-build copia el `.addin` y la DLL a `$(RevitAddinsPath)` cuando esa carpeta ya existe. Por defecto, esa propiedad apunta a `%AppData%\Autodesk\Revit\Addins\2023`; se puede cambiar desde MSBuild. Para compilar sin copiar el complemento, usa `DeployToRevit=false`.

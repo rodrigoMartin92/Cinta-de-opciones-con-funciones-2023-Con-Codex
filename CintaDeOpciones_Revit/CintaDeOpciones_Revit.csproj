@@ -85,6 +85,7 @@
     <Compile Include="_005_Acciones_Revit\EtiquetadorColumnas.cs" />
     <Compile Include="_005_Acciones_Revit\CreadorRejillaModular.cs" />
     <Compile Include="_005_Acciones_Revit\CreadorSistemaEstructural.cs" />
+    <Compile Include="_005_Acciones_Revit\GeometriaContorno.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarAlmacenamientoSeleccionCommand.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarResumenCategoriasCommand.cs" />
     <Compile Include="_005_Acciones_Revit\MostrarElementosEnOrigenCommand.cs" />

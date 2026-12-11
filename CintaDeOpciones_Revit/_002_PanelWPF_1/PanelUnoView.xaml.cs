@@ -228,6 +228,7 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             OpcionTipoEstructural nivelBase = NivelBaseComboBox.SelectedItem as OpcionTipoEstructural;
             bool crearCimientos = CrearCimientosCheckBox.IsChecked == true;
             bool crearSueloEnNivelBase = CrearSueloNivelBaseCheckBox.IsChecked == true;
+            bool usarContorno = UsarContornoCheckBox.IsChecked == true;
             double descensoCimientoMm = 0.0;
 
             if (!TryParseSpacingList(AlturasPisosTextBox.Text, out alturasPisosMm)
@@ -267,7 +268,8 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                 descensoCimientoMm,
                 nivelBase.UniqueId,
                 crearCimientos,
-                crearSueloEnNivelBase);
+                crearSueloEnNivelBase,
+                usarContorno);
         }
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {

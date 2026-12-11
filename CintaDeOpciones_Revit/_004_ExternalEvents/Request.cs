@@ -40,6 +40,7 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
         internal string NivelBaseUniqueId { get; private set; }
         internal bool CrearCimientos { get; private set; }
         internal bool CrearSueloNivelBase { get; private set; }
+        internal bool UsarContorno { get; private set; }
         internal Action<ConfiguracionSistemaEstructural> CallbackConfiguracion { get; private set; }
 
         internal PendingRequest(RequestId id)
@@ -71,7 +72,8 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             double descensoCimientoMm,
             string nivelBaseUniqueId,
             bool crearCimientos,
-            bool crearSueloNivelBase)
+            bool crearSueloNivelBase,
+            bool usarContorno)
         {
             if (alturasPisosMm == null)
                 throw new ArgumentNullException("alturasPisosMm");
@@ -88,6 +90,7 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
             NivelBaseUniqueId = nivelBaseUniqueId;
             CrearCimientos = crearCimientos;
             CrearSueloNivelBase = crearSueloNivelBase;
+            UsarContorno = usarContorno;
         }
 
         internal PendingRequest(Action<ConfiguracionSistemaEstructural> callbackConfiguracion)
