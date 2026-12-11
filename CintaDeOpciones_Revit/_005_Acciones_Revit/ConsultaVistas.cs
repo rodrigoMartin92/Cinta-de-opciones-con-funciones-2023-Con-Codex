@@ -13,6 +13,9 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         public string Nombre { get; set; }
         public string Tipo { get; set; }
 
+        /// <summary>Qué hacen "Mover" y "Rotar" en este tipo de vista (texto de ayuda del panel).</summary>
+        public string Manipulacion { get; set; }
+
         public override string ToString()
         {
             return Nombre + "   (" + Tipo + ")";
@@ -36,7 +39,13 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     && v.ViewType != ViewType.Internal
                     && v.ViewType != ViewType.ProjectBrowser
                     && v.ViewType != ViewType.SystemBrowser)
-                .Select(v => new VistaResumen { Id = v.Id.IntegerValue, Nombre = v.Name, Tipo = NombreTipo(v.ViewType) })
+                .Select(v => new VistaResumen
+                {
+                    Id = v.Id.IntegerValue,
+                    Nombre = v.Name,
+                    Tipo = NombreTipo(v.ViewType),
+                    Manipulacion = ManipulacionVistas.Describir(v)
+                })
                 .OrderBy(v => v.Tipo, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(v => v.Nombre, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();

@@ -164,6 +164,21 @@ namespace CintaDeOpciones_Revit
                 _panelDos.NotificarCambioModelo();
             if (_panelCinco != null)
                 _panelCinco.NotificarCambio();
+
+            // El WPF 4 recarga su lista cuando se crea, modifica o borra una vista.
+            if (_panelCuatro != null)
+            {
+                try
+                {
+                    System.Collections.Generic.List<int> borrados;
+                    bool afectaVistas = _005_Acciones_Revit.ManipulacionVistas.CambioAfectaVistas(e, out borrados);
+                    _panelCuatro.NotificarCambioVistas(afectaVistas, borrados);
+                }
+                catch (Exception)
+                {
+                    // Nunca interrumpir a Revit por una recarga del panel.
+                }
+            }
         }
 
         private void OnPrimerIdling(object sender, IdlingEventArgs e)
@@ -192,7 +207,7 @@ namespace CintaDeOpciones_Revit
 
         private void OnViewActivated(object sender, ViewActivatedEventArgs e)
         {
-            if (_panelDos == null)
+            if (_panelDos == null && _panelCuatro == null)
                 return;
 
             // Solo interesa cuando cambia el documento, no cada cambio de vista.
@@ -209,7 +224,12 @@ namespace CintaDeOpciones_Revit
             }
 
             if (!mismoDocumento)
-                _panelDos.NotificarCambioModelo();
+            {
+                if (_panelDos != null)
+                    _panelDos.NotificarCambioModelo();
+                if (_panelCuatro != null)
+                    _panelCuatro.NotificarCambioVistas(true, null);
+            }
         }
 
         private void DisposeExternalEvent()

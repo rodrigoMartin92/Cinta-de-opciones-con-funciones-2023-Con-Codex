@@ -93,6 +93,8 @@
     <Compile Include="_005_Acciones_Revit\CreadorCirculoOrigen.cs" />
     <Compile Include="_005_Acciones_Revit\UnidadesAddin.cs" />
     <Compile Include="_005_Acciones_Revit\ConsultaVistas.cs" />
+    <Compile Include="_005_Acciones_Revit\ManipulacionVistas.cs" />
+    <Compile Include="_005_Acciones_Revit\AvisosRevit.cs" />
     <Compile Include="_009_PanelWPF_5\TogglePanelCincoCommand.cs" />
     <Compile Include="_009_PanelWPF_5\PanelCincoView.xaml.cs">
       <DependentUpon>PanelCincoView.xaml</DependentUpon>

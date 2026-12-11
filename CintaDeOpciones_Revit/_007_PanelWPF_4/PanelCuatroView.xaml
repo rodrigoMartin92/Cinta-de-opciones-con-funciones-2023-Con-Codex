@@ -4,7 +4,7 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
-      d:DesignHeight="1000"
+      d:DesignHeight="1154"
       d:DesignWidth="400"
       Background="#F3F4F6"
       FontFamily="Segoe UI"
@@ -48,7 +48,7 @@
 
             <Expander Header="3. Editar vistas existentes">
                 <StackPanel>
-                    <TextBlock Text="Por ahora solo consulta. Longitudes en mm, respecto del origen interno. Tocá un encabezado para ordenar."
+                    <TextBlock Text="La lista se actualiza sola al crear, modificar o borrar vistas. Longitudes en mm, respecto del origen interno. Tocá un encabezado para ordenar."
                                Style="{StaticResource TextoAyuda}" />
                     <Button Content="↻ Cargar / actualizar vistas" Click="BtnCargarVistas_Click" />
                     <TextBlock Text="Buscar vista" Style="{StaticResource TextoEtiqueta}" Margin="0,4,0,3" />
@@ -74,6 +74,55 @@
                             <DataGridTextColumn Header="Valor" Width="Auto" MinWidth="80" Binding="{Binding Valor}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                </StackPanel>
+            </Expander>
+
+            <Expander Header="4. Mover y rotar la vista elegida">
+                <StackPanel>
+                    <TextBlock x:Name="TxtVistaElegida" Text="Elegí una vista en la lista de arriba." Style="{StaticResource TextoSubseccion}" Margin="0,0,0,2" />
+                    <TextBlock x:Name="TxtAyudaManipulacion" Text="" Style="{StaticResource TextoAyuda}" />
+
+                    <TextBlock Text="Mover (mm)" Style="{StaticResource TextoSubseccion}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0"><TextBlock Text="ΔX" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDx" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="ΔY" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDy" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="ΔZ" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDz" Text="0" /></StackPanel>
+                    </Grid>
+                    <Button Content="Mover vista" Style="{StaticResource BotonPrimario}" Click="BtnMoverVista_Click" />
+
+                    <TextBlock Text="Rotar" Style="{StaticResource TextoSubseccion}" Margin="0,8,0,4" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Plano de giro" Style="{StaticResource TextoEtiqueta}" />
+                            <!-- El orden coincide con el enum PlanoRotacion -->
+                            <ComboBox x:Name="CmbPlanoVista" SelectedIndex="0">
+                                <ComboBoxItem Content="XY (gira sobre el eje Z)" />
+                                <ComboBoxItem Content="YZ (gira sobre el eje X)" />
+                                <ComboBoxItem Content="XZ (gira sobre el eje Y)" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Ángulo (°)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtVistaAngulo" Text="90" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Positivo = antihorario mirando desde la punta del eje. Todo se deshace con Ctrl+Z."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Button Content="Rotar vista" Style="{StaticResource BotonPrimario}" Click="BtnRotarVista_Click" />
+
+                    <TextBlock x:Name="TxtEstadoManipulacion" Text="" Style="{StaticResource TextoAyuda}" Margin="0,4,0,0" />
                 </StackPanel>
             </Expander>
         </StackPanel>

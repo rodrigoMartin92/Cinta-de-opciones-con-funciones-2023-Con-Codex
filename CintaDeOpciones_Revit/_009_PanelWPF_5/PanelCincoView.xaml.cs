@@ -159,7 +159,8 @@ namespace CintaDeOpciones_Revit._009_PanelWPF_5
                 return;
 
             PuntoReferencia referencia = Referencia;
-            Ejecutar(app => UbicacionPrecisa.Rotar(app, referencia, grados ?? 0));
+            PlanoRotacion plano = (PlanoRotacion)Math.Max(0, CmbPlanoRotacion.SelectedIndex);
+            Ejecutar(app => UbicacionPrecisa.Rotar(app, referencia, grados ?? 0, plano));
         }
 
         /// <summary>Ejecuta la acción en Revit, muestra el resultado y relee la selección.</summary>
@@ -177,6 +178,7 @@ namespace CintaDeOpciones_Revit._009_PanelWPF_5
                 catch (Exception ex)
                 {
                     mensaje = "No se pudo aplicar: " + ex.Message;
+                    AvisosRevit.Mostrar("Ubicación precisa", "No se pudo aplicar", ex.Message);
                 }
 
                 EstadoUbicacion estado = UbicacionPrecisa.LeerSeleccion(uiApplication, referencia);

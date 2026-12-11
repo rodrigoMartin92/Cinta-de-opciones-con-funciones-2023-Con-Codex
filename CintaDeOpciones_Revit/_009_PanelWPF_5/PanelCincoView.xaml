@@ -130,10 +130,30 @@
             <!-- 4. Rotar -->
             <Expander Header="4. Rotar">
                 <StackPanel>
-                    <TextBlock Text="Cada elemento gira alrededor de un eje vertical por su punto de referencia. Positivo = antihorario."
+                    <TextBlock Text="Cada elemento gira alrededor de un eje que pasa por su punto de referencia. Positivo = antihorario mirando desde la punta del eje."
                                Style="{StaticResource TextoAyuda}" />
-                    <TextBlock Text="Ángulo (grados)" Style="{StaticResource TextoEtiqueta}" />
-                    <TextBox x:Name="TxtAngulo" Style="{StaticResource Campo}" Text="90" Margin="0,0,0,6" />
+                    <TextBlock Text="XY gira en horizontal (cualquier elemento). YZ y XZ inclinan: funcionan con tuberías, conductos, bandejas, tubos, vigas y otros elementos con eje, y con familias basadas en plano de trabajo o adaptativas. No admiten inclinarse los muros, suelos, cubiertas, columnas verticales ni la mayoría de las familias basadas en nivel (puertas, ventanas, mobiliario); esos se informan y quedan como estaban."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Plano de giro" Style="{StaticResource TextoEtiqueta}" />
+                            <!-- El orden coincide con el enum PlanoRotacion -->
+                            <ComboBox x:Name="CmbPlanoRotacion" SelectedIndex="0">
+                                <ComboBoxItem Content="XY (gira sobre el eje Z)" />
+                                <ComboBoxItem Content="YZ (gira sobre el eje X)" />
+                                <ComboBoxItem Content="XZ (gira sobre el eje Y)" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Ángulo (°)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtAngulo" Style="{StaticResource Campo}" Text="90" />
+                        </StackPanel>
+                    </Grid>
                     <Button Content="Rotar selección" Style="{StaticResource BotonPrimario}" Click="BtnRotar_Click" />
                 </StackPanel>
             </Expander>

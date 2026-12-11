@@ -93,8 +93,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             if (vector.IsZeroLength())
                 return "El desplazamiento es cero.";
 
-            Mover(document, elementos, vector, "Mover por desplazamiento");
-            return elementos.Count + " elementos movidos.";
+            List<string> problemas = Mover(document, elementos, vector, "Mover por desplazamiento");
+            return Resumen(elementos.Count - problemas.Count, "movidos", problemas, "No se pudieron mover como pediste");
         }
 
         /// <summary>
@@ -123,8 +123,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             if (vector.IsZeroLength())
                 return "Ya está en esa coordenada.";
 
-            Mover(document, elementos, vector, "Mover a coordenada");
-            return elementos.Count + " elementos movidos a la coordenada.";
+            List<string> problemas = Mover(document, elementos, vector, "Mover a coordenada");
+            return Resumen(elementos.Count - problemas.Count, "movidos a la coordenada", problemas, "No se pudieron mover como pediste");
         }
 
         /// <summary>
@@ -151,18 +151,42 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             if (p0.DistanceTo(p1) < document.Application.ShortCurveTolerance)
                 return "Los extremos quedan demasiado cerca.";
 
+            if (elemento.Pinned)
+                throw new InvalidOperationException(elemento.Name + " está fijado (pin). Desfijalo antes de cambiar sus extremos.");
+            if (elemento is Wall && Math.Abs(p0.Z - p1.Z) > 1e-6)
+                throw new InvalidOperationException(
+                    elemento.Name + ": el eje de un muro tiene que ser horizontal. Usá la misma Z en el inicio y el fin (la altura del muro se cambia con sus restricciones).");
+
             using (Transaction transaccion = new Transaction(document, "Fijar extremos"))
             {
                 transaccion.Start();
                 ubicacion.Curve = Line.CreateBound(p0, p1);
+                document.Regenerate();
+
+                // Revit puede ajustar los extremos (uniones, restricciones): se comprueba el resultado.
+                Line resultado = EjeRecto(elemento);
+                if (resultado == null
+                    || !resultado.GetEndPoint(0).IsAlmostEqualTo(p0, Tolerancia)
+                    || !resultado.GetEndPoint(1).IsAlmostEqualTo(p1, Tolerancia))
+                {
+                    transaccion.Commit();
+                    string problema = elemento.Name + ": Revit ajustó los extremos (por uniones o restricciones del elemento). Quedaron en "
+                        + Texto(resultado != null ? resultado.GetEndPoint(0) : null) + " → " + Texto(resultado != null ? resultado.GetEndPoint(1) : null) + ".";
+                    AvisosRevit.Mostrar("Fijar extremos", "Los extremos no quedaron exactamente donde pediste", problema);
+                    return problema;
+                }
                 transaccion.Commit();
             }
 
             return "Extremos aplicados.";
         }
 
-        /// <summary>Rota cada elemento alrededor de un eje vertical que pasa por su propio punto de referencia.</summary>
-        internal static string Rotar(UIApplication uiApplication, PuntoReferencia referencia, double grados)
+        /// <summary>
+        /// Rota cada elemento alrededor de un eje que pasa por su propio punto de referencia.
+        /// Plano XY = eje vertical (lo de siempre). YZ y XZ inclinan el elemento: solo funciona
+        /// con elementos que admiten inclinarse; los demás se informan y quedan como estaban.
+        /// </summary>
+        internal static string Rotar(UIApplication uiApplication, PuntoReferencia referencia, double grados, PlanoRotacion plano)
         {
             Document document = uiApplication.ActiveUIDocument.Document;
             List<Element> elementos = Seleccion(uiApplication);
@@ -172,10 +196,11 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 return "El ángulo es cero.";
 
             double radianes = grados * Math.PI / 180.0;
+            XYZ direccionEje = PlanosRotacion.Eje(plano);
             int rotados = 0;
             List<string> fallidos = new List<string>();
 
-            using (Transaction transaccion = new Transaction(document, "Rotar elementos"))
+            using (Transaction transaccion = new Transaction(document, "Rotar elementos (" + plano + ")"))
             {
                 transaccion.Start();
                 foreach (Element elemento in elementos)
@@ -183,31 +208,107 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     XYZ centro = PuntoDe(elemento, referencia);
                     if (centro == null || elemento.Pinned)
                     {
-                        fallidos.Add(elemento.Name + (elemento.Pinned ? " (fijado)" : ""));
+                        fallidos.Add(elemento.Name + (elemento.Pinned ? " (fijado)" : " (sin punto de referencia)"));
                         continue;
                     }
 
-                    try
-                    {
-                        Line eje = Line.CreateBound(centro, centro + XYZ.BasisZ);
-                        ElementTransformUtils.RotateElement(document, elemento.Id, eje, radianes);
+                    string motivo;
+                    if (plano == PlanoRotacion.XY)
+                        motivo = RotarHorizontal(document, elemento, centro, radianes);
+                    else
+                        motivo = Inclinar(document, elemento, centro, direccionEje, radianes);
+
+                    if (motivo == null)
                         rotados++;
-                    }
-                    catch (Exception)
-                    {
-                        fallidos.Add(elemento.Name);
-                    }
+                    else
+                        fallidos.Add(elemento.Name + " (" + motivo + ")");
                 }
                 transaccion.Commit();
             }
 
-            return rotados + " elementos rotados."
-                + (fallidos.Count > 0 ? " No se pudieron rotar: " + String.Join(", ", fallidos.Take(5)) + (fallidos.Count > 5 ? "..." : "") : "");
+            return Resumen(rotados, "rotados en el plano " + plano, fallidos, "No se pudieron rotar en el plano " + plano);
+        }
+
+        /// <summary>Giro alrededor del eje vertical. Devuelve null si salió bien, o el motivo del fallo.</summary>
+        private static string RotarHorizontal(Document document, Element elemento, XYZ centro, double radianes)
+        {
+            try
+            {
+                Line eje = Line.CreateBound(centro, centro + XYZ.BasisZ);
+                ElementTransformUtils.RotateElement(document, elemento.Id, eje, radianes);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// Giro alrededor de un eje horizontal (X o Y). Cada elemento se prueba en una
+        /// subtransacción: si Revit no lo admite, se deshace solo ese elemento.
+        /// Devuelve null si salió bien, o el motivo del fallo.
+        /// </summary>
+        private static string Inclinar(Document document, Element elemento, XYZ centro, XYZ direccionEje, double radianes)
+        {
+            if (elemento is Wall)
+                return "los muros no se pueden inclinar";
+            if (elemento is Floor || elemento is RoofBase || elemento is CeilingAndFloor)
+                return "los elementos por boceto no se pueden inclinar así";
+
+            Transform giro = Transform.CreateRotationAtPoint(direccionEje, radianes, centro);
+
+            using (SubTransaction sub = new SubTransaction(document))
+            {
+                sub.Start();
+                try
+                {
+                    LocationCurve curva = elemento.Location as LocationCurve;
+                    FamilyInstance instancia = elemento as FamilyInstance;
+
+                    if (curva != null && curva.Curve != null)
+                    {
+                        // Elementos con eje (tuberías, conductos, vigas...): se gira el eje.
+                        curva.Curve = curva.Curve.CreateTransformed(giro);
+                    }
+                    else
+                    {
+                        XYZ ejeZAntes = instancia != null ? instancia.GetTransform().BasisZ : null;
+                        ElementTransformUtils.RotateElement(document, elemento.Id, Line.CreateBound(centro, centro + direccionEje), radianes);
+                        document.Regenerate();
+
+                        // Revit a veces ignora la inclinación sin avisar: se comprueba en las familias.
+                        if (instancia != null && !instancia.GetTransform().BasisZ.IsAlmostEqualTo(giro.OfVector(ejeZAntes), 1e-4))
+                        {
+                            sub.RollBack();
+                            return "esta familia no admite inclinarse";
+                        }
+                    }
+
+                    document.Regenerate();
+                    sub.Commit();
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    if (sub.HasStarted())
+                        sub.RollBack();
+                    return ex.Message;
+                }
+            }
         }
 
         // ----- Utilidades -----
 
-        private static void Mover(Document document, List<Element> elementos, XYZ vector, string nombre)
+        // 0,5 mm: diferencia aceptada al comprobar si Revit hizo lo que se pidió.
+        private const double Tolerancia = 0.5 / 304.8;
+
+        /// <summary>
+        /// Mueve los elementos y devuelve los que Revit no movió como se pidió (con el motivo).
+        /// Por ejemplo, una puerta no sube en Z porque depende de su muro, y un elemento
+        /// alojado puede quedar restringido a su anfitrión.
+        /// </summary>
+        private static List<string> Mover(Document document, List<Element> elementos, XYZ vector, string nombre)
         {
             List<Element> fijados = elementos.Where(e => e.Pinned).ToList();
             if (fijados.Count > 0)
@@ -215,12 +316,75 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     "Hay elementos fijados (pin). Desfijalos antes de moverlos: "
                     + String.Join(", ", fijados.Take(5).Select(e => e.Name)));
 
+            Dictionary<ElementId, XYZ> antes = new Dictionary<ElementId, XYZ>();
+            foreach (Element elemento in elementos)
+                antes[elemento.Id] = PuntoDe(elemento, PuntoReferencia.Ubicacion) ?? PuntoDe(elemento, PuntoReferencia.CentroCaja);
+
+            List<string> problemas = new List<string>();
             using (Transaction transaccion = new Transaction(document, nombre))
             {
                 transaccion.Start();
                 ElementTransformUtils.MoveElements(document, elementos.Select(e => e.Id).ToList(), vector);
+                document.Regenerate();
+
+                foreach (Element elemento in elementos)
+                {
+                    XYZ inicial = antes[elemento.Id];
+                    XYZ final = PuntoDe(elemento, PuntoReferencia.Ubicacion) ?? PuntoDe(elemento, PuntoReferencia.CentroCaja);
+                    if (inicial == null || final == null)
+                        continue;
+
+                    XYZ real = final - inicial;
+                    if (!real.IsAlmostEqualTo(vector, Tolerancia))
+                        problemas.Add(elemento.Name + " [" + elemento.Id.IntegerValue + "]: " + DescribirDiferencia(vector, real) + MotivoProbable(elemento));
+                }
                 transaccion.Commit();
             }
+            return problemas;
+        }
+
+        /// <summary>Dice en qué ejes el elemento no se movió como se pidió.</summary>
+        private static string DescribirDiferencia(XYZ pedido, XYZ real)
+        {
+            string[] ejes = { "X", "Y", "Z" };
+            List<string> partes = new List<string>();
+            for (int i = 0; i < 3; i++)
+            {
+                if (Math.Abs(pedido[i] - real[i]) > Tolerancia)
+                    partes.Add("en " + ejes[i] + " se pidió " + Texto(pedido[i]) + " mm y se movió " + Texto(real[i]) + " mm");
+            }
+            return "no se puede mover en esa dirección (" + String.Join("; ", partes) + ").";
+        }
+
+        private static string MotivoProbable(Element elemento)
+        {
+            FamilyInstance instancia = elemento as FamilyInstance;
+            if (instancia != null && instancia.Host != null)
+                return " Está alojado en " + instancia.Host.Name + " y solo se mueve sobre su anfitrión.";
+            if (elemento is Wall)
+                return " Un muro depende de sus restricciones de nivel para la altura.";
+            return "";
+        }
+
+        /// <summary>Arma el mensaje del panel y, si hubo problemas, los muestra en un cartel de Revit.</summary>
+        private static string Resumen(int hechos, string verbo, List<string> problemas, string tituloProblemas)
+        {
+            string mensaje = hechos + " elementos " + verbo + ".";
+            if (problemas.Count == 0)
+                return mensaje;
+
+            AvisosRevit.Mostrar("Ubicación precisa", tituloProblemas + " (" + problemas.Count + ")", problemas);
+            return mensaje + " " + problemas.Count + " con problemas (detalle en el cartel).";
+        }
+
+        private static string Texto(double pies)
+        {
+            return UnitUtils.ConvertFromInternalUnits(pies, UnitTypeId.Millimeters).ToString("0.#", CultureInfo.InvariantCulture);
+        }
+
+        private static string Texto(XYZ p)
+        {
+            return p == null ? "?" : "(" + Texto(p.X) + ", " + Texto(p.Y) + ", " + Texto(p.Z) + ")";
         }
 
         private static List<Element> Seleccion(UIApplication uiApplication)
