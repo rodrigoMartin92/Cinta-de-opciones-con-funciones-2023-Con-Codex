@@ -1,0 +1,41 @@
+﻿<Page x:Class="CintaDeOpciones_Revit._007_PanelWPF_4.PanelCuatroView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="800"
+      d:DesignWidth="400"
+      Background="White">
+    <!--
+        Panel 4: planos y vistas (creación automática de planos con vistas y etiquetas,
+        y manipulación de planos y vistas existentes).
+        Por ahora es solo el esqueleto; cada sección se va completando de a poco.
+        Misma disposición vertical y ancho adaptativo que los Paneles 1, 2 y 3.
+    -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12">
+            <TextBlock Text="Planos y vistas"
+                       FontSize="18" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Margin="0,0,0,6" />
+            <TextBlock Text="Crea planos automáticamente con sus vistas y etiquetas, y permite modificar en bloque planos y vistas existentes."
+                       TextWrapping="Wrap" Margin="0,0,0,14" />
+
+            <GroupBox Header="1. Crear planos automáticamente" Margin="0,0,0,10">
+                <StackPanel Margin="4">
+                    <TextBlock Text="Cartela, vistas a colocar, escala y etiquetado." Foreground="DimGray" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <Button x:Name="BtnCrearPlanos" Content="Crear planos" MinHeight="34" IsEnabled="False"
+                            Click="BtnCrearPlanos_Click" />
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="2. Editar planos existentes" Margin="0,0,0,10">
+                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
+            </GroupBox>
+
+            <GroupBox Header="3. Editar vistas existentes" Margin="0,0,0,10">
+                <TextBlock Text="En construcción." Foreground="DimGray" Margin="4" TextWrapping="Wrap" />
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

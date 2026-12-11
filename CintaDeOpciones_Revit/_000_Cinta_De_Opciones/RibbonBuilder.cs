@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 using CintaDeOpciones_Revit._002_PanelWPF_1;
 using CintaDeOpciones_Revit._003_PanelWPF_2;
 using CintaDeOpciones_Revit._006_PanelWPF_3;
+using CintaDeOpciones_Revit._007_PanelWPF_4;
 
 namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
 {
@@ -51,6 +52,14 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
                 assemblyPath,
                 typeof(TogglePanelTresCommand).FullName,
                 "iconA3.png");
+
+            AddPanelButton(
+                panelUno,
+                "MostrarPanelCuatro",
+                "Panel WPF 4",
+                assemblyPath,
+                typeof(TogglePanelCuatroCommand).FullName,
+                "iconA4.png");
 
         }
 

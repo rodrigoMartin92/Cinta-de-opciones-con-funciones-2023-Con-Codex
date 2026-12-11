@@ -79,6 +79,10 @@
     <Compile Include="_006_PanelWPF_3\PanelTresView.xaml.cs">
       <DependentUpon>PanelTresView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="_007_PanelWPF_4\TogglePanelCuatroCommand.cs" />
+    <Compile Include="_007_PanelWPF_4\PanelCuatroView.xaml.cs">
+      <DependentUpon>PanelCuatroView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="_005_Acciones_Revit\ActivacionFuncionesExternas.cs" />
     <Compile Include="_005_Acciones_Revit\FiltroDeSeleccionDeCategoriaMultiple.cs" />
     <Compile Include="_005_Acciones_Revit\FuncionDePrueba.cs" />
@@ -123,6 +127,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="_006_PanelWPF_3\PanelTresView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="_007_PanelWPF_4\PanelCuatroView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

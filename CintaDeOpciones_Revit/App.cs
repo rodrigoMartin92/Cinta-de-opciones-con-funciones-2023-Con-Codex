@@ -8,6 +8,7 @@ using CintaDeOpciones_Revit._002_PanelWPF_1;
 using CintaDeOpciones_Revit._003_PanelWPF_2;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._006_PanelWPF_3;
+using CintaDeOpciones_Revit._007_PanelWPF_4;
 
 namespace CintaDeOpciones_Revit
 {
@@ -22,6 +23,7 @@ namespace CintaDeOpciones_Revit
         private PanelUnoView _panelUno;
         private PanelDosView _panelDos;
         private PanelTresView _panelTres;
+        private PanelCuatroView _panelCuatro;
 
         /// <summary>
         /// Inicializa una sola vez los recursos compartidos, los paneles
@@ -42,6 +44,7 @@ namespace CintaDeOpciones_Revit
                 _panelUno = new PanelUnoView(_requestHandler);
                 _panelDos = new PanelDosView(_requestHandler);
                 _panelTres = new PanelTresView(_requestHandler);
+                _panelCuatro = new PanelCuatroView(_requestHandler);
 
                 RegisterPane(
                     application,
@@ -61,6 +64,12 @@ namespace CintaDeOpciones_Revit
                     DockablePaneIds.PanelTresTitle,
                     _panelTres);
 
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelCuatro,
+                    DockablePaneIds.PanelCuatroTitle,
+                    _panelCuatro);
+
                 // La cinta contiene comandos que muestran u ocultan los paneles.
                 RibbonBuilder.CreateRibbon(application);
 
@@ -77,6 +86,7 @@ namespace CintaDeOpciones_Revit
                 _panelUno = null;
                 _panelDos = null;
                 _panelTres = null;
+                _panelCuatro = null;
                 _requestHandler = null;
                 TaskDialog.Show("Error al iniciar el complemento", ex.ToString());
                 return Result.Failed;
@@ -95,6 +105,7 @@ namespace CintaDeOpciones_Revit
             _panelUno = null;
             _panelDos = null;
                 _panelTres = null;
+                _panelCuatro = null;
             _requestHandler = null;
             return Result.Succeeded;
         }
