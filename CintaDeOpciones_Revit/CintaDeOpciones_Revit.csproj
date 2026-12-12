@@ -59,6 +59,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="App.cs" />
+    <Compile Include="_000_Cinta_De_Opciones\AbrirRegistroErroresCommand.cs" />
+    <Compile Include="_001_Paneles_WPF_Acoplables\ValidacionCampos.cs" />
+    <Compile Include="_005_Acciones_Revit\RegistroErrores.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="_000_Cinta_De_Opciones\RibbonBuilder.cs" />
     <Compile Include="_001_Paneles_WPF_Acoplables\DockablePaneIds.cs" />

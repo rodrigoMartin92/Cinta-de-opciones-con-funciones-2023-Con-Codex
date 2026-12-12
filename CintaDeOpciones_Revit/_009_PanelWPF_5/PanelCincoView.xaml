@@ -1,6 +1,7 @@
 ﻿<Page x:Class="CintaDeOpciones_Revit._009_PanelWPF_5.PanelCincoView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:v="clr-namespace:CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
@@ -17,7 +18,10 @@
                 <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Campos numéricos de este panel: heredan el estilo general de TextBox -->
-            <Style x:Key="Campo" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}" />
+            <Style x:Key="Campo" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <!-- Todos los campos de este panel son números opcionales: se marcan en rojo si no lo son -->
+                <Setter Property="v:ValidacionCampos.Regla" Value="NumeroOpcional" />
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

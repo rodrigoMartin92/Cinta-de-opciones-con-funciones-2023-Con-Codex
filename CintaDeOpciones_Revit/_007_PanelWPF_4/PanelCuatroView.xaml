@@ -1,6 +1,7 @@
 ﻿<Page x:Class="CintaDeOpciones_Revit._007_PanelWPF_4.PanelCuatroView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:v="clr-namespace:CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
@@ -91,9 +92,9 @@
                             <ColumnDefinition Width="6" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0"><TextBlock Text="ΔX" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDx" Text="0" /></StackPanel>
-                        <StackPanel Grid.Column="2"><TextBlock Text="ΔY" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDy" Text="0" /></StackPanel>
-                        <StackPanel Grid.Column="4"><TextBlock Text="ΔZ" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDz" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="0"><TextBlock Text="ΔX" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDx" v:ValidacionCampos.Regla="NumeroOpcional" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="ΔY" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDy" v:ValidacionCampos.Regla="NumeroOpcional" Text="0" /></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="ΔZ" Style="{StaticResource TextoEtiqueta}" /><TextBox x:Name="TxtVistaDz" v:ValidacionCampos.Regla="NumeroOpcional" Text="0" /></StackPanel>
                     </Grid>
                     <Button Content="Mover vista" Style="{StaticResource BotonPrimario}" Click="BtnMoverVista_Click" />
 
@@ -115,7 +116,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Ángulo (°)" Style="{StaticResource TextoEtiqueta}" />
-                            <TextBox x:Name="TxtVistaAngulo" Text="90" />
+                            <TextBox x:Name="TxtVistaAngulo" v:ValidacionCampos.Regla="NumeroOpcional" Text="90" />
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="Positivo = antihorario mirando desde la punta del eje. Todo se deshace con Ctrl+Z."

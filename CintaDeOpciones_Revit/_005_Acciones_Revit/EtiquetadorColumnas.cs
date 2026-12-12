@@ -141,6 +141,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                             skipped++;
                             if (errors.Count < 3)
                                 errors.Add("Id " + column.Id.IntegerValue + ": " + ex.Message);
+                            RegistroErrores.Registrar("Etiquetar columnas", ex);
                         }
                     }
                 }

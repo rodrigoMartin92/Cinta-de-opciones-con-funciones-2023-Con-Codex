@@ -172,12 +172,12 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             IList<double> separacionesX;
             IList<double> separacionesY;
 
-            if (!TryParseSpacingList(SeparacionesXTextBox.Text, out separacionesX)
+            // Si un campo es incorrecto se marca en rojo con un aviso flotante (sin cartel).
+            if (!ValidacionCampos.Comprobar(SeparacionesXTextBox)
+                || !ValidacionCampos.Comprobar(SeparacionesYTextBox)
+                || !TryParseSpacingList(SeparacionesXTextBox.Text, out separacionesX)
                 || !TryParseSpacingList(SeparacionesYTextBox.Text, out separacionesY))
             {
-                TaskDialog.Show(
-                    "Rejilla modular",
-                    "Ingresa entre 1 y 100 separaciones positivas en cada dirección. Puedes separarlas con coma, punto y coma o saltos de línea.");
                 return;
             }
 
@@ -190,39 +190,13 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
         /// </summary>
         private static bool TryParseSpacingList(string text, out IList<double> values)
         {
-            values = new List<double>();
-            if (String.IsNullOrWhiteSpace(text))
-                return false;
-
-            string[] tokens = text.Split(
-                new[] { ',', ';', '\r', '\n', '\t', ' ' },
-                StringSplitOptions.RemoveEmptyEntries);
-            if (tokens.Length < 1 || tokens.Length > 100)
-                return false;
-
-            foreach (string token in tokens)
-            {
-                double value;
-                if (!TryParsePositiveDouble(token, out value))
-                    return false;
-                values.Add(value);
-            }
-
-            return true;
+            // Misma lectura que la validación visual, para que se use exactamente lo que el campo acepta.
+            return ValidacionCampos.TryLeerLista(text, out values);
         }
 
         private static bool TryParsePositiveDouble(string text, out double value)
         {
-            bool parsed = Double.TryParse(
-                text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
-
-            if (!parsed)
-            {
-                parsed = Double.TryParse(
-                    text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-            }
-
-            return parsed && value > 0.0 && !Double.IsNaN(value) && !Double.IsInfinity(value);
+            return ValidacionCampos.TryLeerNumero(text, out value) && value > 0.0;
         }
         /// <summary>
         /// Valida la lista ordenada de alturas de piso y los tipos seleccionados.
@@ -241,19 +215,21 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             bool usarContorno = UsarContornoCheckBox.IsChecked == true;
             double descensoCimientoMm = 0.0;
 
-            if (!TryParseSpacingList(AlturasPisosTextBox.Text, out alturasPisosMm)
-                || alturasPisosMm.Count > 50)
+            if (!ValidacionCampos.Comprobar(AlturasPisosTextBox)
+                || !TryParseSpacingList(AlturasPisosTextBox.Text, out alturasPisosMm))
             {
-                TaskDialog.Show(
-                    "Sistema estructural",
-                    "Ingresa entre 1 y 50 alturas positivas en milímetros, separadas por coma, punto y coma o saltos de línea.");
+                return;
+            }
+            if (alturasPisosMm.Count > 50)
+            {
+                ValidacionCampos.Avisar(AlturasPisosTextBox, "Escribí como máximo 50 alturas.");
                 return;
             }
 
             if (crearCimientos
-                && !TryParsePositiveDouble(DescensoCimientoTextBox.Text, out descensoCimientoMm))
+                && (!ValidacionCampos.Comprobar(DescensoCimientoTextBox)
+                    || !TryParsePositiveDouble(DescensoCimientoTextBox.Text, out descensoCimientoMm)))
             {
-                TaskDialog.Show("Sistema estructural", "Ingresa una distancia positiva para bajar los cimientos, en milímetros.");
                 return;
             }
             if (!crearCimientos)

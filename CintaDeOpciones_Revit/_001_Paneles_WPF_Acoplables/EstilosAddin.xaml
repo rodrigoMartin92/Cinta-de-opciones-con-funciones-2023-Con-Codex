@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:v="clr-namespace:CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables">
     <!--
         Estilos compartidos por todos los paneles WPF del add-in.
         Solo WPF nativo (sin librerías externas). Cada Page los incorpora con
@@ -23,6 +24,9 @@
     <SolidColorBrush x:Key="BordeSuave" Color="#DDE1E5" />
     <SolidColorBrush x:Key="TextoPrincipal" Color="#1F2328" />
     <SolidColorBrush x:Key="TextoSecundario" Color="#5F6B76" />
+    <!-- Campos con un valor incorrecto (ValidacionCampos) -->
+    <SolidColorBrush x:Key="BordeError" Color="#D13438" />
+    <SolidColorBrush x:Key="FondoError" Color="#FDECEC" />
 
     <!-- Textos (con clave: se aplican a mano) -->
     <Style x:Key="TextoTitulo" TargetType="TextBlock">
@@ -146,6 +150,12 @@
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.55" />
+            </Trigger>
+            <!-- Valor incorrecto: borde y fondo rojos, y el motivo al pasar el mouse -->
+            <Trigger Property="v:ValidacionCampos.EsInvalido" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource BordeError}" />
+                <Setter Property="Background" Value="{StaticResource FondoError}" />
+                <Setter Property="ToolTip" Value="{Binding Path=(v:ValidacionCampos.Mensaje), RelativeSource={RelativeSource Self}}" />
             </Trigger>
         </Style.Triggers>
     </Style>

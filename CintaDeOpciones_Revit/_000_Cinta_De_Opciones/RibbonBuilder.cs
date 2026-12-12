@@ -79,6 +79,14 @@ namespace CintaDeOpciones_Revit._000_Cinta_De_Opciones
                 typeof(TogglePanelCincoCommand).FullName,
                 "iconA5.png");
 
+            AddCommandButton(
+                panelDos,
+                "AbrirRegistroErrores",
+                "Registro de errores",
+                assemblyPath,
+                typeof(AbrirRegistroErroresCommand).FullName,
+                "_2Ico1.png",
+                "Abre el archivo donde el complemento anota los errores (qué falló, cuándo y el detalle técnico).");
         }
 
         private static void AddCommandButton(

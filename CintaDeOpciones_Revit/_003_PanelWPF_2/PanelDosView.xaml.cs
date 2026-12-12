@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._005_Acciones_Revit;
+using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
 
 namespace CintaDeOpciones_Revit._003_PanelWPF_2
 {
@@ -403,11 +404,13 @@ namespace CintaDeOpciones_Revit._003_PanelWPF_2
             if (!TryLeerNumero(TxtMinimo.Text, double.NegativeInfinity, out minimo))
             {
                 error = "El valor mínimo no es un número válido.";
+                ValidacionCampos.Avisar(TxtMinimo, error);
                 return false;
             }
             if (!TryLeerNumero(TxtMaximo.Text, double.PositiveInfinity, out maximo))
             {
                 error = "El valor máximo no es un número válido.";
+                ValidacionCampos.Avisar(TxtMaximo, error);
                 return false;
             }
             if (minimo > maximo)

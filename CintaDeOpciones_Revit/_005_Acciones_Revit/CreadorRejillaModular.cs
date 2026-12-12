@@ -168,6 +168,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                             skipped++;
                             if (errors.Count < 3)
                                 errors.Add(ex.Message);
+                            RegistroErrores.Registrar("Crear rejilla modular", ex);
                         }
                     }
                 }

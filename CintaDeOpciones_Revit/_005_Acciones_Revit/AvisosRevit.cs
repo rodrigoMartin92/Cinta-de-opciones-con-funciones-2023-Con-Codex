@@ -19,6 +19,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             if (problemas == null || problemas.Count == 0)
                 return;
 
+            RegistroErrores.RegistrarAviso(titulo, resumen + ": " + String.Join(" | ", problemas));
+
             IEnumerable<string> lineas = problemas.Take(MaximoLineas).Select(p => "• " + p);
             string contenido = String.Join(Environment.NewLine, lineas);
             if (problemas.Count > MaximoLineas)

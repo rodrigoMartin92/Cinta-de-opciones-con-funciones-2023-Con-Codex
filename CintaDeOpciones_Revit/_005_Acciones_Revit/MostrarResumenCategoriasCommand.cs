@@ -18,7 +18,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             }
             catch (Exception ex)
             {
-                message = ex.ToString();
+                RegistroErrores.Registrar("Comando " + GetType().Name, ex);
+                message = ex.Message;
                 return Result.Failed;
             }
         }

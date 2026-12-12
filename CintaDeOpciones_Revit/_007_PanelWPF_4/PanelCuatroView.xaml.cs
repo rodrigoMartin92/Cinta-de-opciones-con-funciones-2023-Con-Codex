@@ -10,6 +10,7 @@ using System.Windows.Data;
 using System.Windows.Threading;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._005_Acciones_Revit;
+using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
 
 namespace CintaDeOpciones_Revit._007_PanelWPF_4
 {
@@ -153,6 +154,7 @@ namespace CintaDeOpciones_Revit._007_PanelWPF_4
                 }
                 catch (Exception ex)
                 {
+                    RegistroErrores.Registrar("WPF 4: leer los datos de la vista " + vistaId, ex);
                     filas = new List<FilaUbicacion>
                     {
                         new FilaUbicacion { Concepto = "Error", X = "", Y = "", Z = "", Valor = ex.Message }
@@ -217,6 +219,7 @@ namespace CintaDeOpciones_Revit._007_PanelWPF_4
                 catch (Exception ex)
                 {
                     // Cartel de Revit: qué vista, qué se pidió y por qué no se puede.
+                    RegistroErrores.Registrar("WPF 4: " + operacion + " la vista \"" + nombreVista + "\"", ex);
                     mensaje = "No se pudo aplicar: " + ex.Message;
                     AvisosRevit.Mostrar("Mover y rotar vistas",
                         "No se puede " + operacion + " la vista \"" + nombreVista + "\"", ex.Message);
@@ -237,6 +240,7 @@ namespace CintaDeOpciones_Revit._007_PanelWPF_4
             if (!double.TryParse(texto.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out numero))
             {
                 MostrarEstadoManipulacion("El valor de " + nombre + " no es un número válido.");
+                ValidacionCampos.Avisar(campo, "El valor de " + nombre + " no es un número válido.");
                 return false;
             }
             valor = numero;

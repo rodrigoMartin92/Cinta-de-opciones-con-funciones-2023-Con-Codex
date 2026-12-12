@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using CintaDeOpciones_Revit._004_ExternalEvents;
 using CintaDeOpciones_Revit._005_Acciones_Revit;
+using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
 
 namespace CintaDeOpciones_Revit._009_PanelWPF_5
 {
@@ -177,6 +178,7 @@ namespace CintaDeOpciones_Revit._009_PanelWPF_5
                 }
                 catch (Exception ex)
                 {
+                    RegistroErrores.Registrar("WPF 5: ubicación precisa", ex);
                     mensaje = "No se pudo aplicar: " + ex.Message;
                     AvisosRevit.Mostrar("Ubicación precisa", "No se pudo aplicar", ex.Message);
                 }
@@ -204,6 +206,7 @@ namespace CintaDeOpciones_Revit._009_PanelWPF_5
             if (!double.TryParse(texto.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out numero))
             {
                 MostrarEstado("El valor de " + nombre + " no es un número válido.");
+                ValidacionCampos.Avisar(campo, "El valor de " + nombre + " no es un número válido.");
                 return false;
             }
             valor = numero;

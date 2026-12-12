@@ -1,6 +1,7 @@
 <Page x:Class="CintaDeOpciones_Revit._002_PanelWPF_1.PanelUnoView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:v="clr-namespace:CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
@@ -82,13 +83,13 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,4,0">
                             <TextBlock Text="Separaciones X (mm)" Style="{StaticResource TextoEtiqueta}" />
-                            <TextBox x:Name="SeparacionesXTextBox" Text="6000; 6000; 6000; 6000"
+                            <TextBox x:Name="SeparacionesXTextBox" v:ValidacionCampos.Regla="ListaPositivos" Text="6000; 6000; 6000; 6000"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      MinHeight="72" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="4,0,0,0">
                             <TextBlock Text="Separaciones Y (mm)" Style="{StaticResource TextoEtiqueta}" />
-                            <TextBox x:Name="SeparacionesYTextBox" Text="6000; 6000; 6000; 6000"
+                            <TextBox x:Name="SeparacionesYTextBox" v:ValidacionCampos.Regla="ListaPositivos" Text="6000; 6000; 6000; 6000"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      MinHeight="72" />
                         </StackPanel>
@@ -108,7 +109,7 @@
                     <TextBlock Text="Nivel existente desde donde iniciar" Style="{StaticResource TextoEtiqueta}" />
                     <ComboBox x:Name="NivelBaseComboBox" Margin="0,0,0,8" />
                     <TextBlock Text="Alturas entre niveles (mm)" Style="{StaticResource TextoEtiqueta}" />
-                    <TextBox x:Name="AlturasPisosTextBox" Text="4000; 3500; 4200"
+                    <TextBox x:Name="AlturasPisosTextBox" v:ValidacionCampos.Regla="ListaPositivos" Text="4000; 3500; 4200"
                              AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                              MinHeight="64" Margin="0,0,0,8" />
 
@@ -124,7 +125,7 @@
                     <TextBlock Text="Cimiento (uno bajo cada columna inferior)" Style="{StaticResource TextoEtiqueta}" />
                     <ComboBox x:Name="TipoCimientoComboBox" Margin="0,0,0,8" />
                     <TextBlock Text="Descenso del punto de inserción del cimiento desde el nivel base (mm)" Style="{StaticResource TextoEtiqueta}" />
-                    <TextBox x:Name="DescensoCimientoTextBox" Text="1000" Margin="0,0,0,10"
+                    <TextBox x:Name="DescensoCimientoTextBox" v:ValidacionCampos.Regla="Positivo" Text="1000" Margin="0,0,0,10"
                              IsEnabled="{Binding IsChecked, ElementName=CrearCimientosCheckBox}" />
 
                     <TextBlock Text="Opciones" Style="{StaticResource TextoSubseccion}" />

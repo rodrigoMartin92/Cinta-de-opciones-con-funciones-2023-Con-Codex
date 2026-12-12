@@ -104,9 +104,27 @@ namespace CintaDeOpciones_Revit._004_ExternalEvents
                 }
                 catch (Exception ex)
                 {
-                    TaskDialog.Show("Error al ejecutar la solicitud", ex.ToString());
+                    // Punto central: todo error de una acción de los WPF termina acá,
+                    // se anota en el registro y se avisa con un cartel breve.
+                    RegistroErrores.Informar(DescribirSolicitud(request), ex);
                 }
             }
+        }
+
+        /// <summary>Nombre legible de la solicitud, para el registro y el cartel.</summary>
+        private static string DescribirSolicitud(PendingRequest request)
+        {
+            if (request == null)
+                return "solicitud desconocida";
+            if (request.Id == RequestId.EjecutarAccion && request.Accion != null && request.Accion.Method != null)
+            {
+                // Las acciones son lambdas: se sube hasta la clase real (por ejemplo, PanelCincoView).
+                Type tipo = request.Accion.Method.DeclaringType;
+                while (tipo != null && tipo.Name.StartsWith("<", StringComparison.Ordinal) && tipo.DeclaringType != null)
+                    tipo = tipo.DeclaringType;
+                return "acción de " + (tipo != null ? tipo.Name : "un panel WPF");
+            }
+            return request.Id.ToString();
         }
 
         public string GetName()

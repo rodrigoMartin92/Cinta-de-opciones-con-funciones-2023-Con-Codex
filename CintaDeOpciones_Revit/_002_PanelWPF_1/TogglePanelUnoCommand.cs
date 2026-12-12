@@ -3,6 +3,7 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System;
 using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
+using CintaDeOpciones_Revit._005_Acciones_Revit;
 
 namespace CintaDeOpciones_Revit._002_PanelWPF_1
 {
@@ -24,7 +25,8 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             }
             catch (Exception ex)
             {
-                message = ex.ToString();
+                RegistroErrores.Registrar("Comando " + GetType().Name, ex);
+                message = ex.Message;
                 return Result.Failed;
             }
         }

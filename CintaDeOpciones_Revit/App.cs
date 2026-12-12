@@ -11,6 +11,7 @@ using CintaDeOpciones_Revit._006_PanelWPF_3;
 using CintaDeOpciones_Revit._007_PanelWPF_4;
 using CintaDeOpciones_Revit._008_PanelWPF_0;
 using CintaDeOpciones_Revit._009_PanelWPF_5;
+using CintaDeOpciones_Revit._005_Acciones_Revit;
 
 namespace CintaDeOpciones_Revit
 {
@@ -38,8 +39,16 @@ namespace CintaDeOpciones_Revit
         /// </summary>
         public Result OnStartup(UIControlledApplication application)
         {
+            RegistroErrores.Inicializar(
+                application.ControlledApplication.VersionNumber + " (" + application.ControlledApplication.VersionBuild + ")");
+
             try
             {
+                // Errores no controlados del código del complemento en la interfaz WPF:
+                // se anotan y se avisan en lugar de dejar que Revit se cierre.
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.UnhandledException += OnErrorNoControladoWpf;
+                AppDomain.CurrentDomain.UnhandledException += OnErrorNoControladoDominio;
+
                 // El handler es el código que Revit ejecutará dentro de su API.
                 // ExternalEvent es el puente que permite solicitarlo desde WPF.
                 _requestHandler = new RequestHandler();
@@ -115,7 +124,7 @@ namespace CintaDeOpciones_Revit
                 _panelCuatro = null;
                 _panelCinco = null;
                 _requestHandler = null;
-                TaskDialog.Show("Error al iniciar el complemento", ex.ToString());
+                RegistroErrores.Informar("iniciar el complemento", ex);
                 return Result.Failed;
             }
         }
@@ -129,6 +138,8 @@ namespace CintaDeOpciones_Revit
             application.ControlledApplication.DocumentChanged -= OnDocumentChanged;
             application.ViewActivated -= OnViewActivated;
             application.Idling -= OnPrimerIdling;
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.UnhandledException -= OnErrorNoControladoWpf;
+            AppDomain.CurrentDomain.UnhandledException -= OnErrorNoControladoDominio;
             if (_uiApplication != null)
             {
                 _uiApplication.SelectionChanged -= OnSelectionChanged;
@@ -160,10 +171,17 @@ namespace CintaDeOpciones_Revit
 
         private void OnDocumentChanged(object sender, DocumentChangedEventArgs e)
         {
-            if (_panelDos != null)
-                _panelDos.NotificarCambioModelo();
-            if (_panelCinco != null)
-                _panelCinco.NotificarCambio();
+            try
+            {
+                if (_panelDos != null)
+                    _panelDos.NotificarCambioModelo();
+                if (_panelCinco != null)
+                    _panelCinco.NotificarCambio();
+            }
+            catch (Exception ex)
+            {
+                RegistroErrores.Registrar("Avisar a los paneles un cambio del modelo", ex);
+            }
 
             // El WPF 4 recarga su lista cuando se crea, modifica o borra una vista.
             if (_panelCuatro != null)
@@ -174,9 +192,10 @@ namespace CintaDeOpciones_Revit
                     bool afectaVistas = _005_Acciones_Revit.ManipulacionVistas.CambioAfectaVistas(e, out borrados);
                     _panelCuatro.NotificarCambioVistas(afectaVistas, borrados);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // Nunca interrumpir a Revit por una recarga del panel.
+                    // Nunca interrumpir a Revit por una recarga del panel; queda anotado.
+                    RegistroErrores.Registrar("Recargar la lista de vistas del WPF 4", ex);
                 }
             }
         }
@@ -199,10 +218,37 @@ namespace CintaDeOpciones_Revit
         /// </summary>
         private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_panelCero != null)
-                _panelCero.NotificarCambioSeleccion();
-            if (_panelCinco != null)
-                _panelCinco.NotificarCambio();
+            try
+            {
+                if (_panelCero != null)
+                    _panelCero.NotificarCambioSeleccion();
+                if (_panelCinco != null)
+                    _panelCinco.NotificarCambio();
+            }
+            catch (Exception ex)
+            {
+                RegistroErrores.Registrar("Avisar a los paneles un cambio de selección", ex);
+            }
+        }
+
+        /// <summary>
+        /// Último recurso para errores de la interfaz WPF. Solo se ocupa de los que
+        /// pasaron por código del complemento; los de Revit u otros complementos se dejan seguir.
+        /// </summary>
+        private static void OnErrorNoControladoWpf(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            if (!RegistroErrores.EsDelComplemento(e.Exception))
+                return;
+            e.Handled = true;
+            RegistroErrores.Informar("una operación de los paneles WPF", e.Exception);
+        }
+
+        /// <summary>Errores que van a cerrar Revit: solo se pueden anotar.</summary>
+        private static void OnErrorNoControladoDominio(object sender, UnhandledExceptionEventArgs e)
+        {
+            Exception ex = e.ExceptionObject as Exception;
+            if (RegistroErrores.EsDelComplemento(ex))
+                RegistroErrores.Registrar("Error no controlado (Revit se cierra)", ex);
         }
 
         private void OnViewActivated(object sender, ViewActivatedEventArgs e)
@@ -225,10 +271,17 @@ namespace CintaDeOpciones_Revit
 
             if (!mismoDocumento)
             {
-                if (_panelDos != null)
-                    _panelDos.NotificarCambioModelo();
-                if (_panelCuatro != null)
-                    _panelCuatro.NotificarCambioVistas(true, null);
+                try
+                {
+                    if (_panelDos != null)
+                        _panelDos.NotificarCambioModelo();
+                    if (_panelCuatro != null)
+                        _panelCuatro.NotificarCambioVistas(true, null);
+                }
+                catch (Exception ex)
+                {
+                    RegistroErrores.Registrar("Avisar a los paneles un cambio de documento", ex);
+                }
             }
         }
 

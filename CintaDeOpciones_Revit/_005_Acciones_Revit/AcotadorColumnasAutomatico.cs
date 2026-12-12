@@ -93,6 +93,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     skipped += 2;
                     if (errors.Count < 3)
                         errors.Add("Id " + column.Id.IntegerValue + ": " + ex.Message);
+                    RegistroErrores.Registrar("Acotar columnas automáticamente", ex);
                 }
             }
 
@@ -151,6 +152,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                             skipped++;
                             if (errors.Count < 3)
                                 errors.Add("Id " + job.ElementId.IntegerValue + ": " + ex.Message);
+                            RegistroErrores.Registrar("Acotar columnas automáticamente", ex);
                         }
                     }
                 }
