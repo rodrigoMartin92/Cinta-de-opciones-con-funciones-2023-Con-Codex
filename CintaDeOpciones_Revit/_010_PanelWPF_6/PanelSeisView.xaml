@@ -1,0 +1,140 @@
+﻿<Page x:Class="CintaDeOpciones_Revit._010_PanelWPF_6.PanelSeisView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:v="clr-namespace:CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d"
+      d:DesignHeight="1000"
+      d:DesignWidth="400"
+      Background="#F3F4F6"
+      FontFamily="Segoe UI"
+      FontSize="12"
+      Foreground="#1F2328">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
+                <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="CampoPositivo" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="v:ValidacionCampos.Regla" Value="Positivo" />
+            </Style>
+            <Style x:Key="CampoNumero" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="v:ValidacionCampos.Regla" Value="Numero" />
+            </Style>
+            <Style x:Key="CampoOpcional" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="v:ValidacionCampos.Regla" Value="NumeroOpcional" />
+            </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="10">
+            <Border Style="{StaticResource Encabezado}">
+                <StackPanel>
+                    <TextBlock Text="Armaduras" Style="{StaticResource TextoTitulo}" />
+                    <TextBlock Style="{StaticResource TextoAyuda}" Margin="0"
+                               Text="Coloca y reacomoda barras con precisión. Todas las distancias van en mm, desde la cara exterior del elemento hasta el EJE de la barra (no hasta su cara, como el recubrimiento de Revit)." />
+                </StackPanel>
+            </Border>
+
+            <!-- 1. Estribos en columnas -->
+            <Expander Header="1. Estribos en columnas rectangulares">
+                <StackPanel>
+                    <TextBlock Text="Seleccioná una o más columnas estructurales verticales de sección rectangular (también rotadas). Se crea un conjunto de estribos por columna."
+                               Style="{StaticResource TextoAyuda}" />
+
+                    <TextBlock Text="Tipo de barra" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="CmbTipoBarra" Margin="0,0,0,6" />
+
+                    <TextBlock Text="Gancho" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="CmbGancho" Margin="0,0,0,6" />
+
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Cara → eje (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtDistancia" Style="{StaticResource CampoPositivo}" Text="35" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Separación (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtSeparacion" Style="{StaticResource CampoPositivo}" Text="150" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Arranque abajo (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtArranqueInferior" Style="{StaticResource CampoNumero}" Text="50" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Arranque arriba (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="TxtArranqueSuperior" Style="{StaticResource CampoNumero}" Text="50" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox x:Name="ChkInvertirGanchos" Content="Invertir orientación de los ganchos" Margin="0,0,0,6" />
+                    <TextBlock Text="Si los ganchos quedan hacia afuera de la columna, deshacé (Ctrl+Z), marcá esta casilla y volvé a crear."
+                               Style="{StaticResource TextoAyuda}" />
+                    <UniformGrid Columns="2">
+                        <Button Content="Recargar listas" Margin="0,0,3,0" Click="BtnRecargarListas_Click" />
+                        <Button Content="Crear estribos" Style="{StaticResource BotonPrimario}" Margin="3,0,0,0" Click="BtnCrearEstribos_Click" />
+                    </UniformGrid>
+                </StackPanel>
+            </Expander>
+
+            <!-- 2. Reacomodar barra -->
+            <Expander Header="2. Reacomodar una barra existente">
+                <StackPanel>
+                    <TextBlock x:Name="TxtBarra" Text="Seleccioná una barra (o un conjunto de barras) en Revit." Style="{StaticResource TextoAyuda}" />
+                    <TextBlock x:Name="TxtEjes" Text="" Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Escribí la distancia que querés (cara → eje). Vacío = no cambia. En cada eje alcanza con una de las dos caras: la barra se mueve, no cambia de tamaño."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Cara −" Style="{StaticResource TextoEtiqueta}" />
+                        <TextBlock Grid.Row="0" Grid.Column="4" Text="Cara +" Style="{StaticResource TextoEtiqueta}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="X" VerticalAlignment="Top" Margin="0,4,0,0" Style="{StaticResource TextoEtiqueta}" />
+                        <StackPanel Grid.Row="1" Grid.Column="2"><TextBox x:Name="TxtMenosX" Style="{StaticResource CampoOpcional}" /><TextBlock x:Name="LblMenosX" Style="{StaticResource TextoAyuda}" /></StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="4"><TextBox x:Name="TxtMasX" Style="{StaticResource CampoOpcional}" /><TextBlock x:Name="LblMasX" Style="{StaticResource TextoAyuda}" /></StackPanel>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Y" VerticalAlignment="Top" Margin="0,4,0,0" Style="{StaticResource TextoEtiqueta}" />
+                        <StackPanel Grid.Row="2" Grid.Column="2"><TextBox x:Name="TxtMenosY" Style="{StaticResource CampoOpcional}" /><TextBlock x:Name="LblMenosY" Style="{StaticResource TextoAyuda}" /></StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="4"><TextBox x:Name="TxtMasY" Style="{StaticResource CampoOpcional}" /><TextBlock x:Name="LblMasY" Style="{StaticResource TextoAyuda}" /></StackPanel>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Z" VerticalAlignment="Top" Margin="0,4,0,0" Style="{StaticResource TextoEtiqueta}" />
+                        <StackPanel Grid.Row="3" Grid.Column="2"><TextBox x:Name="TxtAbajo" Style="{StaticResource CampoOpcional}" /><TextBlock x:Name="LblAbajo" Style="{StaticResource TextoAyuda}" /></StackPanel>
+                        <StackPanel Grid.Row="3" Grid.Column="4"><TextBox x:Name="TxtArriba" Style="{StaticResource CampoOpcional}" /><TextBlock x:Name="LblArriba" Style="{StaticResource TextoAyuda}" /></StackPanel>
+                    </Grid>
+                    <UniformGrid Columns="2">
+                        <Button Content="Copiar actuales" Margin="0,0,3,0" Click="BtnCopiarActuales_Click" />
+                        <Button Content="Reacomodar barra" Style="{StaticResource BotonPrimario}" Margin="3,0,0,0" Click="BtnReacomodar_Click" />
+                    </UniformGrid>
+                </StackPanel>
+            </Expander>
+
+            <TextBlock x:Name="TxtEstado" Text="" Style="{StaticResource TextoAyuda}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

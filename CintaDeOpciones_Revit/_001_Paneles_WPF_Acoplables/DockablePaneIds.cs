@@ -11,6 +11,7 @@ namespace CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables
         public static readonly Guid PanelTres = new Guid("a1915d98-7152-4396-9527-a035a510cd04");
         public static readonly Guid PanelCuatro = new Guid("ff8cdb11-819c-4d7f-b03a-34c07ceb0d6f");
         public static readonly Guid PanelCinco = new Guid("b6984751-db7e-4e47-b833-5a227de4efc9");
+        public static readonly Guid PanelSeis = new Guid("4078e821-8e3b-471a-9834-45bf402f899a");
 
         public const string PanelCeroTitle = "Formulario WPF 0 - Inspector";
         public const string PanelUnoTitle = "Formulario WPF 1";
@@ -18,5 +19,6 @@ namespace CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables
         public const string PanelTresTitle = "Formulario WPF 3";
         public const string PanelCuatroTitle = "Formulario WPF 4";
         public const string PanelCincoTitle = "Formulario WPF 5 - Ubicación precisa";
+        public const string PanelSeisTitle = "Formulario WPF 6 - Armaduras";
     }
 }

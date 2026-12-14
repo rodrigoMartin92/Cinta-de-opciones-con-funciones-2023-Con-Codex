@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables;
 using CintaDeOpciones_Revit._004_ExternalEvents;
+using Acciones = CintaDeOpciones_Revit._005_Acciones_Revit;
 
 namespace CintaDeOpciones_Revit._002_PanelWPF_1
 {
@@ -157,6 +158,138 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             _requestHandler.Enqueue(RequestId.EtiquetarColumnas);
         }
 
+        /// <summary>
+        /// Lee las medidas de los estacionamientos (mm) y encola la subdivisión del contorno.
+        /// Los campos incorrectos se marcan en rojo y no se envía nada.
+        /// </summary>
+        private void CrearEstacionamientos_Click(object sender, RoutedEventArgs e)
+        {
+            CintaDeOpciones_Revit._005_Acciones_Revit.ConfiguracionEstacionamiento config;
+            if (!LeerConfiguracionEstacionamiento(out config))
+                return;
+
+            _requestHandler.EnqueueAccion(app =>
+                CintaDeOpciones_Revit._005_Acciones_Revit.CreadorEstacionamientos.Ejecutar(app, config));
+        }
+
+        /// <summary>
+        /// Igual que el botón de regiones, pero crea suelos en el nivel elegido con los
+        /// tipos indicados por nombre (se crean si no existen).
+        /// </summary>
+        private void CrearEstacionamientosConSuelos_Click(object sender, RoutedEventArgs e)
+        {
+            CintaDeOpciones_Revit._005_Acciones_Revit.ConfiguracionEstacionamiento config;
+            if (!LeerConfiguracionEstacionamiento(out config))
+                return;
+
+            string nombreCajon = (TipoSueloCajonTextBox.Text ?? "").Trim();
+            string nombreCirculacion = (TipoSueloCirculacionTextBox.Text ?? "").Trim();
+            string nombreSobrante = (TipoSueloSobranteTextBox.Text ?? "").Trim();
+            if (!NombreDeTipoValido(TipoSueloCajonTextBox, nombreCajon)
+                || !NombreDeTipoValido(TipoSueloCirculacionTextBox, nombreCirculacion)
+                || !NombreDeTipoValido(TipoSueloSobranteTextBox, nombreSobrante))
+            {
+                return;
+            }
+            if (String.Equals(nombreCajon, nombreCirculacion, StringComparison.CurrentCultureIgnoreCase))
+            {
+                ValidacionCampos.Avisar(TipoSueloCirculacionTextBox, "Usá un nombre distinto al del tipo de los cajones.");
+                return;
+            }
+            if (String.Equals(nombreSobrante, nombreCajon, StringComparison.CurrentCultureIgnoreCase)
+                || String.Equals(nombreSobrante, nombreCirculacion, StringComparison.CurrentCultureIgnoreCase))
+            {
+                ValidacionCampos.Avisar(TipoSueloSobranteTextBox, "Usá un nombre distinto a los de cajones y circulación.");
+                return;
+            }
+
+            CintaDeOpciones_Revit._005_Acciones_Revit.OpcionNivelEstacionamiento nivel =
+                NivelEstacionamientoComboBox.SelectedItem as CintaDeOpciones_Revit._005_Acciones_Revit.OpcionNivelEstacionamiento;
+            if (nivel == null)
+            {
+                // Si la lista está vacía se carga ahora; el usuario elige y vuelve a apretar.
+                CargarNivelesEstacionamiento();
+                TaskDialog.Show("Estacionamientos", "Elegí el nivel donde se crean los suelos y volvé a apretar \"Crear con suelos\".");
+                return;
+            }
+
+            string nivelUniqueId = nivel.UniqueId;
+            _requestHandler.EnqueueAccion(app =>
+                CintaDeOpciones_Revit._005_Acciones_Revit.CreadorEstacionamientos.EjecutarConSuelos(
+                    app, config, nombreCajon, nombreCirculacion, nombreSobrante, nivelUniqueId));
+        }
+
+        private void ActualizarNivelesEstacionamiento_Click(object sender, RoutedEventArgs e)
+        {
+            CargarNivelesEstacionamiento();
+        }
+
+        /// <summary>Lee los niveles en contexto de Revit y llena el combobox, conservando el elegido.</summary>
+        private void CargarNivelesEstacionamiento()
+        {
+            CintaDeOpciones_Revit._005_Acciones_Revit.OpcionNivelEstacionamiento anterior =
+                NivelEstacionamientoComboBox.SelectedItem as CintaDeOpciones_Revit._005_Acciones_Revit.OpcionNivelEstacionamiento;
+            string idAnterior = anterior == null ? null : anterior.UniqueId;
+
+            _requestHandler.EnqueueAccion(app =>
+            {
+                List<CintaDeOpciones_Revit._005_Acciones_Revit.OpcionNivelEstacionamiento> niveles =
+                    CintaDeOpciones_Revit._005_Acciones_Revit.CreadorEstacionamientos.ListarNiveles(app.ActiveUIDocument.Document);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    NivelEstacionamientoComboBox.ItemsSource = niveles;
+                    NivelEstacionamientoComboBox.SelectedItem =
+                        niveles.Find(n => n.UniqueId == idAnterior) ?? (niveles.Count > 0 ? niveles[0] : null);
+                }));
+            });
+        }
+
+        /// <summary>Revit no acepta nombres vacíos ni con estos caracteres: \ : { } [ ] | ; &lt; &gt; ? ` ~</summary>
+        private static bool NombreDeTipoValido(System.Windows.Controls.TextBox campo, string nombre)
+        {
+            if (nombre.Length == 0)
+            {
+                ValidacionCampos.Avisar(campo, "Escribí un nombre para el tipo de suelo.");
+                return false;
+            }
+            if (nombre.IndexOfAny(new[] { '\\', ':', '{', '}', '[', ']', '|', ';', '<', '>', '?', '`', '~' }) >= 0)
+            {
+                ValidacionCampos.Avisar(campo, "El nombre no puede tener estos caracteres: \\ : { } [ ] | ; < > ? ` ~");
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Valida y lee las medidas y opciones comunes a los dos botones.</summary>
+        private bool LeerConfiguracionEstacionamiento(out CintaDeOpciones_Revit._005_Acciones_Revit.ConfiguracionEstacionamiento config)
+        {
+            config = null;
+            if (!ValidacionCampos.Comprobar(AnchoCajonTextBox)
+                || !ValidacionCampos.Comprobar(LargoCajonTextBox)
+                || !ValidacionCampos.Comprobar(AnchoCalleTextBox)
+                || !ValidacionCampos.Comprobar(AnchoTroncalTextBox))
+            {
+                return false;
+            }
+
+            double anchoCajon, largoCajon, anchoCalle, anchoTroncal;
+            ValidacionCampos.TryLeerNumero(AnchoCajonTextBox.Text, out anchoCajon);
+            ValidacionCampos.TryLeerNumero(LargoCajonTextBox.Text, out largoCajon);
+            ValidacionCampos.TryLeerNumero(AnchoCalleTextBox.Text, out anchoCalle);
+            ValidacionCampos.TryLeerNumero(AnchoTroncalTextBox.Text, out anchoTroncal);
+
+            config = new CintaDeOpciones_Revit._005_Acciones_Revit.ConfiguracionEstacionamiento
+                {
+                    AnchoCajonMm = anchoCajon,
+                    LargoCajonMm = largoCajon,
+                    AnchoCalleMm = anchoCalle,
+                    AnchoTroncalMm = anchoTroncal,
+                    FilasPerpendiculares = OrientacionFilasComboBox.SelectedIndex == 1,
+                    Troncal = (CintaDeOpciones_Revit._005_Acciones_Revit.LadoCalleTroncal)Math.Max(0, CalleTroncalComboBox.SelectedIndex)
+                };
+            return true;
+        }
+
         private void CirculoOrigen_Click(object sender, RoutedEventArgs e)
         {
             // Círculo de 1 m de diámetro centrado en (0, 0, 0), plano Z = 0.
@@ -257,6 +390,114 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
                 crearSueloEnNivelBase,
                 usarContorno);
         }
+        // ------------------------------------------------------------ Interferencias
+
+        private List<Acciones.ResultadoInterferencia> _interferencias = new List<Acciones.ResultadoInterferencia>();
+
+        /// <summary>Lee las opciones y encola la búsqueda; el resultado vuelve a la tabla por Dispatcher.</summary>
+        private void BuscarInterferencias_Click(object sender, RoutedEventArgs e)
+        {
+            if (!ValidacionCampos.Comprobar(VolumenMinimoInterferenciaTextBox))
+                return;
+            double volumenMinimo;
+            if (!ValidacionCampos.TryLeerNumero(VolumenMinimoInterferenciaTextBox.Text, out volumenMinimo))
+                volumenMinimo = 0;
+            if (volumenMinimo < 0)
+            {
+                ValidacionCampos.Avisar(VolumenMinimoInterferenciaTextBox, "El volumen mínimo no puede ser negativo.");
+                return;
+            }
+
+            Acciones.ConfiguracionInterferencias config = new Acciones.ConfiguracionInterferencias
+            {
+                Chequeo = (Acciones.TipoChequeoInterferencias)Math.Max(0, ChequeoInterferenciasComboBox.SelectedIndex),
+                SoloVistaActiva = InterferenciasSoloVistaCheckBox.IsChecked == true,
+                UsarSeleccionComoGrupoA = InterferenciasSeleccionCheckBox.IsChecked == true,
+                IncluirVinculos = InterferenciasVinculosCheckBox.IsChecked == true,
+                IgnorarUnidos = InterferenciasIgnorarUnidosCheckBox.IsChecked == true,
+                VolumenMinimoM3 = volumenMinimo
+            };
+
+            ResumenInterferenciasTextBlock.Text = "Buscando interferencias... (en modelos grandes puede tardar)";
+            _requestHandler.EnqueueAccion(app =>
+            {
+                Acciones.ResumenInterferencias resumen;
+                try
+                {
+                    resumen = Acciones.DetectorInterferencias.Buscar(app, config);
+                }
+                catch (Exception)
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                        ResumenInterferenciasTextBlock.Text = "La búsqueda se interrumpió por un error (ver el registro de errores)."));
+                    throw;
+                }
+                Dispatcher.BeginInvoke(new Action(() => MostrarResumenInterferencias(resumen)));
+            });
+        }
+
+        private void MostrarResumenInterferencias(Acciones.ResumenInterferencias resumen)
+        {
+            _interferencias = resumen.Resultados ?? new List<Acciones.ResultadoInterferencia>();
+            InterferenciasDataGrid.ItemsSource = _interferencias;
+
+            if (!String.IsNullOrEmpty(resumen.Mensaje))
+            {
+                ResumenInterferenciasTextBlock.Text = resumen.Mensaje;
+                return;
+            }
+
+            string texto = _interferencias.Count == 0
+                ? "No se encontraron interferencias."
+                : _interferencias.Count + (_interferencias.Count == 1 ? " interferencia encontrada." : " interferencias encontradas.");
+            texto += " Revisados: " + resumen.ElementosA + " elementos del grupo A y " + resumen.ElementosB + " del grupo B";
+            if (resumen.VinculosRevisados > 0)
+                texto += ", " + resumen.VinculosRevisados + (resumen.VinculosRevisados == 1 ? " vínculo" : " vínculos");
+            texto += ".";
+            if (resumen.Descartadas > 0)
+                texto += " Se descartaron " + resumen.Descartadas + " contactos por debajo del volumen mínimo.";
+            if (resumen.VinculosSinCargar > 0)
+                texto += " " + resumen.VinculosSinCargar + " vínculo(s) sin cargar no se revisaron.";
+            if (resumen.Truncado)
+                texto += " Se muestran solo las primeras " + _interferencias.Count + ": acotá la búsqueda (vista activa o selección).";
+            ResumenInterferenciasTextBlock.Text = texto;
+        }
+
+        private void InterferenciasDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            Acciones.ResultadoInterferencia resultado = InterferenciasDataGrid.SelectedItem as Acciones.ResultadoInterferencia;
+            if (resultado == null)
+                return;
+            _requestHandler.EnqueueAccion(app => Acciones.DetectorInterferencias.MostrarEnVistaActiva(app, resultado));
+        }
+
+        private void VerInterferencia3D_Click(object sender, RoutedEventArgs e)
+        {
+            Acciones.ResultadoInterferencia resultado = InterferenciasDataGrid.SelectedItem as Acciones.ResultadoInterferencia;
+            if (resultado == null)
+            {
+                TaskDialog.Show("Interferencias", "Elegí primero una fila de la lista de interferencias.");
+                return;
+            }
+            _requestHandler.EnqueueAccion(app => Acciones.DetectorInterferencias.MostrarEn3D(app, resultado));
+        }
+
+        private void ResaltarInterferencias_Click(object sender, RoutedEventArgs e)
+        {
+            if (_interferencias.Count == 0)
+            {
+                TaskDialog.Show("Interferencias", "No hay interferencias en la lista. Buscá primero.");
+                return;
+            }
+            List<Acciones.ResultadoInterferencia> copia = new List<Acciones.ResultadoInterferencia>(_interferencias);
+            _requestHandler.EnqueueAccion(app => Acciones.DetectorInterferencias.Resaltar(app, copia));
+        }
+
+        private void QuitarResaltadoInterferencias_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.EnqueueAccion(Acciones.DetectorInterferencias.QuitarResaltado);
+        }
+
         private void MostrarDialogoDePrueba_Click(object sender, RoutedEventArgs e)
         {
             _requestHandler.Enqueue(RequestId.MostrarDialogoDePrueba);

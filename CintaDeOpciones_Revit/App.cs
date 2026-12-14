@@ -11,6 +11,7 @@ using CintaDeOpciones_Revit._006_PanelWPF_3;
 using CintaDeOpciones_Revit._007_PanelWPF_4;
 using CintaDeOpciones_Revit._008_PanelWPF_0;
 using CintaDeOpciones_Revit._009_PanelWPF_5;
+using CintaDeOpciones_Revit._010_PanelWPF_6;
 using CintaDeOpciones_Revit._005_Acciones_Revit;
 
 namespace CintaDeOpciones_Revit
@@ -29,6 +30,7 @@ namespace CintaDeOpciones_Revit
         private PanelTresView _panelTres;
         private PanelCuatroView _panelCuatro;
         private PanelCincoView _panelCinco;
+        private PanelSeisView _panelSeis;
 
         // Se obtiene en el primer Idling; hace falta para el evento SelectionChanged.
         private UIApplication _uiApplication;
@@ -63,6 +65,7 @@ namespace CintaDeOpciones_Revit
                 _panelTres = new PanelTresView(_requestHandler);
                 _panelCuatro = new PanelCuatroView(_requestHandler);
                 _panelCinco = new PanelCincoView(_requestHandler);
+                _panelSeis = new PanelSeisView(_requestHandler);
 
                 RegisterPane(
                     application,
@@ -100,6 +103,12 @@ namespace CintaDeOpciones_Revit
                     DockablePaneIds.PanelCincoTitle,
                     _panelCinco);
 
+                RegisterPane(
+                    application,
+                    DockablePaneIds.PanelSeis,
+                    DockablePaneIds.PanelSeisTitle,
+                    _panelSeis);
+
                 // La cinta contiene comandos que muestran u ocultan los paneles.
                 RibbonBuilder.CreateRibbon(application);
 
@@ -123,6 +132,7 @@ namespace CintaDeOpciones_Revit
                 _panelTres = null;
                 _panelCuatro = null;
                 _panelCinco = null;
+                _panelSeis = null;
                 _requestHandler = null;
                 RegistroErrores.Informar("iniciar el complemento", ex);
                 return Result.Failed;
@@ -152,6 +162,7 @@ namespace CintaDeOpciones_Revit
             _panelTres = null;
             _panelCuatro = null;
             _panelCinco = null;
+            _panelSeis = null;
             _requestHandler = null;
             return Result.Succeeded;
         }
@@ -177,6 +188,8 @@ namespace CintaDeOpciones_Revit
                     _panelDos.NotificarCambioModelo();
                 if (_panelCinco != null)
                     _panelCinco.NotificarCambio();
+                if (_panelSeis != null)
+                    _panelSeis.NotificarCambio();
             }
             catch (Exception ex)
             {
@@ -224,6 +237,8 @@ namespace CintaDeOpciones_Revit
                     _panelCero.NotificarCambioSeleccion();
                 if (_panelCinco != null)
                     _panelCinco.NotificarCambio();
+                if (_panelSeis != null)
+                    _panelSeis.NotificarCambio();
             }
             catch (Exception ex)
             {

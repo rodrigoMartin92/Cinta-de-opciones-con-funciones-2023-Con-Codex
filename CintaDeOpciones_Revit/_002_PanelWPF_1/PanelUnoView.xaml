@@ -144,6 +144,137 @@
                 </StackPanel>
             </Expander>
 
+            <Expander Header="Estacionamientos (prueba)">
+                <StackPanel>
+                    <TextBlock Text="Seleccioná las líneas de detalle o de modelo que forman un contorno cerrado (antes o después de apretar un botón). Las filas de cajones se apoyan en calles y una calle troncal las une por un extremo. El espacio que sobra (donde no entra un cajón entero) se rellena como espacio libre. Se pueden crear como regiones rellenas en la vista activa o como suelos en un nivel."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,4,8">
+                            <TextBlock Text="Ancho del cajón (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="AnchoCajonTextBox" v:ValidacionCampos.Regla="Positivo" Text="3000" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="4,0,0,8">
+                            <TextBlock Text="Largo del cajón (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="LargoCajonTextBox" v:ValidacionCampos.Regla="Positivo" Text="5000" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,4,0">
+                            <TextBlock Text="Ancho de calle (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="AnchoCalleTextBox" v:ValidacionCampos.Regla="Positivo" Text="3000" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="4,0,0,0">
+                            <TextBlock Text="Ancho de calle troncal (mm)" Style="{StaticResource TextoEtiqueta}" />
+                            <TextBox x:Name="AnchoTroncalTextBox" v:ValidacionCampos.Regla="Positivo" Text="3000" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Orientación de las filas" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="OrientacionFilasComboBox" SelectedIndex="0" Margin="0,0,0,8">
+                        <ComboBoxItem Content="Paralelas al lado más largo del contorno" />
+                        <ComboBoxItem Content="Perpendiculares al lado más largo del contorno" />
+                    </ComboBox>
+                    <TextBlock Text="Calle troncal" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="CalleTroncalComboBox" SelectedIndex="0" Margin="0,0,0,10">
+                        <ComboBoxItem Content="Al final de las filas" />
+                        <ComboBoxItem Content="Al inicio de las filas" />
+                        <ComboBoxItem Content="Sin calle troncal" />
+                    </ComboBox>
+                    <TextBlock Text="Con regiones rellenas (vista de planta activa)" Style="{StaticResource TextoSubseccion}" />
+                    <Button Content="Crear con regiones rellenas" Style="{StaticResource BotonPrimario}" Margin="0,0,0,12"
+                            Click="CrearEstacionamientos_Click" />
+
+                    <TextBlock Text="Con suelos" Style="{StaticResource TextoSubseccion}" />
+                    <TextBlock Text="Si ya existe un tipo de suelo con ese nombre se usa ese; si no, se crea copiando un tipo de suelo del proyecto."
+                               Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Tipo de suelo de los cajones" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="TipoSueloCajonTextBox" Text="Estacionamiento - Cajón" Margin="0,0,0,8" />
+                    <TextBlock Text="Tipo de suelo de la circulación" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="TipoSueloCirculacionTextBox" Text="Estacionamiento - Circulación" Margin="0,0,0,8" />
+                    <TextBlock Text="Tipo de suelo del espacio libre (lo que sobra)" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="TipoSueloSobranteTextBox" Text="Estacionamiento - Espacio libre" Margin="0,0,0,8" />
+                    <TextBlock Text="Nivel donde se crean los suelos" Style="{StaticResource TextoEtiqueta}" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="NivelEstacionamientoComboBox" Grid.Column="0" Margin="0,0,6,0" />
+                        <Button Content="Actualizar niveles" Grid.Column="1" Margin="0"
+                                Click="ActualizarNivelesEstacionamiento_Click" />
+                    </Grid>
+                    <Button Content="Crear con suelos" Style="{StaticResource BotonPrimario}" Margin="0"
+                            Click="CrearEstacionamientosConSuelos_Click" />
+                </StackPanel>
+            </Expander>
+
+            <Expander Header="Interferencias entre elementos">
+                <StackPanel>
+                    <TextBlock Text="Busca elementos que se superponen: muros que chocan entre sí, instalaciones que atraviesan muros o pisos, etc. Primero filtra por cajas envolventes, después confirma con la geometría real y mide el volumen del choque para descartar contactos mínimos. Volúmenes en m³; coordenadas en mm desde el origen interno."
+                               Style="{StaticResource TextoAyuda}" />
+                    <TextBlock Text="Qué comparar (grupo A contra grupo B)" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="ChequeoInterferenciasComboBox" SelectedIndex="0" Margin="0,0,0,8">
+                        <ComboBoxItem Content="Instalaciones contra muros, pisos, cubiertas y cielorrasos" />
+                        <ComboBoxItem Content="Muros contra muros" />
+                        <ComboBoxItem Content="Instalaciones contra estructura (columnas, vigas, cimientos, losas, muros)" />
+                        <ComboBoxItem Content="Instalaciones entre sí" />
+                        <ComboBoxItem Content="Arquitectura y estructura entre sí" />
+                        <ComboBoxItem Content="Todo contra todo (arquitectura, estructura e instalaciones)" />
+                    </ComboBox>
+                    <TextBlock Text="Volumen mínimo del choque (m³)" Style="{StaticResource TextoEtiqueta}" />
+                    <TextBox x:Name="VolumenMinimoInterferenciaTextBox" v:ValidacionCampos.Regla="NumeroOpcional" Text="0,00001" Margin="0,0,0,8"
+                             ToolTip="Los choques más chicos se consideran contactos y no se listan. 0,00001 m³ = 10 cm³. Vacío o 0 = listar también los contactos sin volumen." />
+                    <CheckBox x:Name="InterferenciasSoloVistaCheckBox" Content="Solo elementos visibles en la vista activa" />
+                    <CheckBox x:Name="InterferenciasSeleccionCheckBox">
+                        <TextBlock Text="Usar los elementos seleccionados en Revit como grupo A" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox x:Name="InterferenciasVinculosCheckBox" Content="Incluir modelos vinculados" IsChecked="True" />
+                    <CheckBox x:Name="InterferenciasIgnorarUnidosCheckBox" Margin="0,2,0,10" IsChecked="True"
+                              ToolTip="Los elementos unidos con Unir geometría ya se recortan entre sí: no se cuentan como choque.">
+                        <TextBlock Text="Ignorar elementos con geometría unida" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <Button Content="Buscar interferencias" Style="{StaticResource BotonPrimario}" Margin="0,0,0,8"
+                            Click="BuscarInterferencias_Click" />
+                    <TextBlock x:Name="ResumenInterferenciasTextBlock" Text="Todavía no se buscaron interferencias."
+                               Style="{StaticResource TextoAyuda}" />
+                    <DataGrid x:Name="InterferenciasDataGrid" Height="260" Margin="0,0,0,6" SelectionMode="Single"
+                              SelectionChanged="InterferenciasDataGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="N°" Width="Auto" Binding="{Binding Numero}" />
+                            <DataGridTextColumn Header="Tipo" Width="Auto" Binding="{Binding Tipo}" />
+                            <DataGridTextColumn Header="Elemento A" Width="Auto" Binding="{Binding ElementoA}" />
+                            <DataGridTextColumn Header="Elemento B" Width="Auto" Binding="{Binding ElementoB}" />
+                            <DataGridTextColumn Header="Volumen (m³)" Width="Auto" Binding="{Binding Volumen}" SortMemberPath="VolumenM3" />
+                            <DataGridTextColumn Header="Ubicación (mm)" Width="Auto" Binding="{Binding Ubicacion}" />
+                            <DataGridTextColumn Header="Origen" Width="Auto" Binding="{Binding Origen}" />
+                            <DataGridTextColumn Header="Detalle" Width="Auto" Binding="{Binding Detalle}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Al elegir una fila se seleccionan los elementos del choque y se hace zoom en la vista activa. Los elementos de un vínculo no se pueden seleccionar: se selecciona solo el del modelo."
+                               Style="{StaticResource TextoAyuda}" />
+                    <Button Margin="0,0,0,8" Click="VerInterferencia3D_Click">
+                        <TextBlock Text="Ver la fila elegida en 3D con caja de sección" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Margin="0,0,4,0" Click="ResaltarInterferencias_Click">
+                            <TextBlock Text="Resaltar todos en rojo" TextWrapping="Wrap" TextAlignment="Center" />
+                        </Button>
+                        <Button Grid.Column="1" Margin="4,0,0,0" Click="QuitarResaltadoInterferencias_Click">
+                            <TextBlock Text="Quitar resaltado" TextWrapping="Wrap" TextAlignment="Center" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Expander>
+
             <Expander Header="Pruebas de API" IsExpanded="False">
                 <Button Content="Mostrar diálogo de prueba" Margin="0"
                         Click="MostrarDialogoDePrueba_Click" />
