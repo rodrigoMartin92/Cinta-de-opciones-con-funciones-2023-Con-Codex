@@ -101,6 +101,8 @@
     <Compile Include="_005_Acciones_Revit\AvisosRevit.cs" />
     <Compile Include="_005_Acciones_Revit\DetectorInterferencias.cs" />
     <Compile Include="_005_Acciones_Revit\ArmadurasPrecisas.cs" />
+    <Compile Include="_005_Acciones_Revit\DisenoVivienda.cs" />
+    <Compile Include="_005_Acciones_Revit\CreadorVivienda.cs" />
     <Compile Include="_010_PanelWPF_6\TogglePanelSeisCommand.cs" />
     <Compile Include="_010_PanelWPF_6\PanelSeisView.xaml.cs">
       <DependentUpon>PanelSeisView.xaml</DependentUpon>

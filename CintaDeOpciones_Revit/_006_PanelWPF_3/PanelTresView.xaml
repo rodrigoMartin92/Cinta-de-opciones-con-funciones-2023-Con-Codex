@@ -1,10 +1,11 @@
 ﻿<Page x:Class="CintaDeOpciones_Revit._006_PanelWPF_3.PanelTresView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:v="clr-namespace:CintaDeOpciones_Revit._001_Paneles_WPF_Acoplables"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
-      d:DesignHeight="800"
+      d:DesignHeight="1400"
       d:DesignWidth="400"
       Background="#F3F4F6"
       FontFamily="Segoe UI"
@@ -16,25 +17,289 @@
                 <!-- Estilos compartidos del add-in (botones, campos, secciones, tablas) -->
                 <ResourceDictionary Source="pack://application:,,,/CintaDeOpciones_Revit;component/_001_Paneles_WPF_Acoplables/EstilosAddin.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="CampoPositivo" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="v:ValidacionCampos.Regla" Value="Positivo" />
+            </Style>
+            <Style x:Key="CampoNumero" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="v:ValidacionCampos.Regla" Value="Numero" />
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
     <!--
-        Panel 3: generador de edificio completo (rejilla, estructura e instalaciones).
-        Por ahora es solo el esqueleto; cada sección se va completando de a poco.
-        Misma disposición vertical y ancho adaptativo que los Paneles 1 y 2.
+        Panel 3: generador de edificio completo (estructura y arquitectura, instalaciones).
+        Misma disposición vertical y ancho adaptativo que los otros paneles.
     -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="10">
             <Border Style="{StaticResource Encabezado}">
                 <StackPanel>
                     <TextBlock Text="Generador de edificio" Style="{StaticResource TextoTitulo}" />
-                    <TextBlock Text="Crea un edificio completo de forma automática: rejilla, estructura de varios pisos e instalaciones."
+                    <TextBlock Text="Crea un edificio completo de forma automática: arquitectura, estructura e instalaciones."
                                Style="{StaticResource TextoAyuda}" Margin="0" />
                 </StackPanel>
             </Border>
 
-            <Expander Header="1. Rejilla y niveles">
-                <TextBlock Text="En construcción." Style="{StaticResource TextoAyuda}" Margin="0" />
+            <!-- 1. Estructura y arquitectura -->
+            <Expander Header="1. Estructura y arquitectura" IsExpanded="True">
+                <StackPanel>
+                    <TextBlock Text="Tipo de edificio" Style="{StaticResource TextoEtiqueta}" />
+                    <ComboBox x:Name="CmbTipoEdificio" Margin="0,0,0,6" SelectionChanged="CmbTipoEdificio_SelectionChanged">
+                        <ComboBoxItem Content="Vivienda" />
+                    </ComboBox>
+
+                    <!-- Vivienda: planta rectangular de mampostería encadenada (INPRES-CIRSOC 103, zona 4) -->
+                    <StackPanel x:Name="PanelVivienda" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource TextoAyuda}"
+                                   Text="Vivienda de una planta, rectangular, de mampostería encadenada según INPRES-CIRSOC 103 (zona sísmica 4, San Juan). Zona social (estar y cocina, con la entrada) a un lado; zona privada (dormitorios y baños) al otro, a ambos lados de un pasillo que nace en la zona social. Se crean muros, CE, VE, VA, VD, aberturas, losa y habitaciones. Medidas en mm." />
+
+                        <TextBlock Text="Programa" Style="{StaticResource TextoSubseccion}" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Dormitorios" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtDormitorios" Style="{StaticResource CampoPositivo}" Text="2" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Baños" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtBanos" Style="{StaticResource CampoPositivo}" Text="1" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Superficie a ejes (m²)" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtSuperficie" Style="{StaticResource CampoPositivo}" Text="70" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Relación largo/ancho" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtRelacion" Style="{StaticResource CampoPositivo}" Text="1,6" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="ChkCocinaSeparada" Grid.Column="0" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                      Content="Cocina separada del estar" IsChecked="True" />
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Ancho de pasillo (mm)" Style="{StaticResource TextoEtiqueta}" ToolTip="A ejes de muros." />
+                                <TextBox x:Name="TxtAnchoPasillo" Style="{StaticResource CampoPositivo}" Text="1100" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Geometría (mm)" Style="{StaticResource TextoSubseccion}" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Altura nivel → techo" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtAltura" Style="{StaticResource CampoPositivo}" Text="2800" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Espesor de muro" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtEspesor" Style="{StaticResource CampoPositivo}" Text="200" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Origen X" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtOrigenX" Style="{StaticResource CampoNumero}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Origen Y" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtOrigenY" Style="{StaticResource CampoNumero}" Text="0" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="El origen es la esquina inferior izquierda (a ejes), medida desde el origen interno."
+                                   Style="{StaticResource TextoAyuda}" />
+
+                        <TextBlock Text="Encadenados (mm)" Style="{StaticResource TextoSubseccion}" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Lado de CE" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtLadoCE" Style="{StaticResource CampoPositivo}" Text="200" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Alto de VE" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtAltoVE" Style="{StaticResource CampoPositivo}" Text="200" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Alto de VA" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtAltoVA" Style="{StaticResource CampoPositivo}" Text="250" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Alto de VD" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtAltoVD" Style="{StaticResource CampoPositivo}" Text="200" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Con estas medidas se crean tipos propios (por ejemplo &quot;Columna de encadenado 20 x 20 cm&quot;, &quot;Viga de arriostramiento 20 x 25 cm&quot;). El ancho de las vigas es el espesor del muro."
+                                   Style="{StaticResource TextoAyuda}" />
+
+                        <TextBlock Text="Aberturas (mm)" Style="{StaticResource TextoSubseccion}" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Puerta ext." Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtPuertaExt" Style="{StaticResource CampoPositivo}" Text="900" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Puerta int." Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtPuertaInt" Style="{StaticResource CampoPositivo}" Text="800" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Alto puertas" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtPuertaAlto" Style="{StaticResource CampoPositivo}" Text="2050" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Ventana ancho" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtVentanaAncho" Style="{StaticResource CampoPositivo}" Text="1500" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Ventana alto" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtVentanaAlto" Style="{StaticResource CampoPositivo}" Text="1100" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Antepecho" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtVentanaAntepecho" Style="{StaticResource CampoPositivo}" Text="1000" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Vent. baño ancho" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtBanoAncho" Style="{StaticResource CampoPositivo}" Text="600" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Vent. baño alto" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtBanoAlto" Style="{StaticResource CampoPositivo}" Text="600" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Antepecho" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtBanoAntepecho" Style="{StaticResource CampoPositivo}" Text="1500" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox x:Name="ChkSinDintel" IsChecked="True" Margin="0,0,0,2"
+                                  Content="Hueco hasta la VE, sin dintel (arriba, relleno liviano)" />
+                        <TextBlock Text="Solución económica: la VE hace de dintel y el espacio que la abertura no usa arriba se cierra con chapa u otro relleno liviano. Destildado: VD + mampostería arriba."
+                                   Style="{StaticResource TextoAyuda}" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="ChkVigaAntepecho" Grid.Column="0" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                      Content="Antepecho de hormigón bajo ventanas" IsChecked="True" />
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Alto del antepecho (mm)" Style="{StaticResource TextoEtiqueta}" ToolTip="Perfil chato, aprox. 40 a 80 mm." />
+                                <TextBox x:Name="TxtAltoAntepecho" Style="{StaticResource CampoPositivo}" Text="60" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Expander Header="Valores normativos (confirmar)">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TextoAyuda}"
+                                           Text="Valores del borrador INPRES-CIRSOC 103 Parte III (zonas 3 y 4). Los marcados SUPUESTO no figuran ahí: confirmalos en el reglamento vigente." />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Separación máx. CE (mm)" Style="{StaticResource TextoEtiqueta}" ToolTip="Tabla 4.1: 5,00 m si t ≥ 180 mm. Además se limita a 2H (art. 4.1.2 b) y a área máx./H." />
+                                        <TextBox x:Name="TxtSepMaxCE" Style="{StaticResource CampoPositivo}" Text="5000" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Área máx. de paño (m²)" Style="{StaticResource TextoEtiqueta}" ToolTip="Tabla 4.1, zonas 3 y 4." />
+                                        <TextBox x:Name="TxtAreaMaxPano" Style="{StaticResource CampoPositivo}" Text="20" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Largo mín. muro que cuenta (mm)" Style="{StaticResource TextoEtiqueta}" ToolTip="Art. 3.4.3: L ≥ H/2,2 y ≥ 1,50 m (encadenada, dos apoyos)." />
+                                        <TextBox x:Name="TxtLargoMinMuro" Style="{StaticResource CampoPositivo}" Text="1500" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Densidad mín. por dirección (%)" Style="{StaticResource TextoEtiqueta}" ToolTip="SUPUESTO: no figura en la Parte III. Confirmar." />
+                                        <TextBox x:Name="TxtDensidadMin" Style="{StaticResource CampoPositivo}" Text="2" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Relación largo/ancho máx." Style="{StaticResource TextoEtiqueta}" ToolTip="SUPUESTO: regularidad en planta. Confirmar." />
+                                        <TextBox x:Name="TxtRelacionMax" Style="{StaticResource CampoPositivo}" Text="3" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Esbeltez máx. Ho/t" Style="{StaticResource TextoEtiqueta}" ToolTip="Art. 8.3 b)." />
+                                        <TextBox x:Name="TxtEsbeltezMax" Style="{StaticResource CampoPositivo}" Text="15" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Expander>
+
+                        <TextBlock Text="Tipos de Revit" Style="{StaticResource TextoSubseccion}" />
+                        <TextBlock Text="Nivel base" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbNivel" Margin="0,0,0,6" />
+                        <TextBlock Text="Muro (mampostería)" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbMuro" Margin="0,0,0,6" />
+                        <TextBlock Text="Familia base para CE (columna de hormigón rectangular)" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbColumna" Margin="0,0,0,6" />
+                        <TextBlock Text="Familia base para VE (viga de hormigón rectangular)" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbVigaVE" Margin="0,0,0,6" />
+                        <TextBlock Text="Familia base para VA" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbVigaVA" Margin="0,0,0,6" />
+                        <TextBlock Text="Familia base para VD y antepecho" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbVigaVD" Margin="0,0,0,6" />
+                        <TextBlock Text="Puerta" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbPuerta" Margin="0,0,0,6" />
+                        <TextBlock Text="Ventana" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbVentana" Margin="0,0,0,6" />
+                        <TextBlock Text="Relleno liviano sobre aberturas (sin dintel)" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbRelleno" Margin="0,0,0,6" />
+                        <TextBlock Text="Losa de techo" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbSuelo" Margin="0,0,0,6" />
+                        <TextBlock Text="De cada familia base se duplica un tipo con la sección del diseño (se reutiliza si ya existe). De puertas y ventanas se crea un tipo por medida (por ejemplo &quot;… 900x2050 (vivienda)&quot;)."
+                                   Style="{StaticResource TextoAyuda}" />
+
+                        <UniformGrid Columns="3">
+                            <Button Content="Recargar listas" Margin="0,0,3,0" Click="BtnRecargarListas_Click" />
+                            <Button Content="Verificar" Margin="3,0,3,0" Click="BtnVerificar_Click" />
+                            <Button Content="Crear vivienda" Style="{StaticResource BotonPrimario}" Margin="3,0,0,0" Click="BtnCrearVivienda_Click" />
+                        </UniformGrid>
+
+                        <TextBox x:Name="TxtResultado" Margin="0,8,0,0" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" MaxHeight="400" FontFamily="Consolas" FontSize="11"
+                                 Text="Tocá Verificar para ver la planta y las verificaciones sin crear nada." />
+                    </StackPanel>
+                </StackPanel>
             </Expander>
 
             <Expander Header="2. Estructura">
@@ -44,6 +309,8 @@
             <Expander Header="3. Instalaciones">
                 <TextBlock Text="En construcción." Style="{StaticResource TextoAyuda}" Margin="0" />
             </Expander>
+
+            <TextBlock x:Name="TxtEstado" Text="" Style="{StaticResource TextoAyuda}" />
 
             <Button x:Name="BtnCrearEdificio" Content="Crear edificio"
                     Style="{StaticResource BotonPrimario}" MinHeight="40" IsEnabled="False"
