@@ -60,6 +60,10 @@
                     <Button Click="AcotarColumnas_Click">
                         <TextBlock Text="Acotar columnas estructurales visibles en ambas direcciones" TextWrapping="Wrap" TextAlignment="Center" />
                     </Button>
+                    <Button Click="AcotarEntreColumnas_Click"
+                            ToolTip="Una cadena de cotas por cada fila de columnas alineadas, en las dos direcciones de la vista activa. Las filas del borde se acotan por fuera.">
+                        <TextBlock Text="Acotar entre columnas (cadenas en ambas direcciones)" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
                     <Button Margin="0" Click="EtiquetarColumnas_Click">
                         <TextBlock Text="Etiquetar columnas con el nombre del tipo" TextWrapping="Wrap" TextAlignment="Center" />
                     </Button>

@@ -152,6 +152,12 @@ namespace CintaDeOpciones_Revit._002_PanelWPF_1
             _requestHandler.Enqueue(RequestId.AcotarColumnasAutomaticamente);
         }
 
+        /// <summary>Encola el acotado entre columnas (cadenas de cotas por fila de columnas alineadas).</summary>
+        private void AcotarEntreColumnas_Click(object sender, RoutedEventArgs e)
+        {
+            _requestHandler.EnqueueAccion(app => Acciones.AcotadorColumnasAutomatico.EjecutarEntreColumnas(app));
+        }
+
         /// <summary>Encola la creación de etiquetas estructurales para Revit.</summary>
         private void EtiquetarColumnas_Click(object sender, RoutedEventArgs e)
         {

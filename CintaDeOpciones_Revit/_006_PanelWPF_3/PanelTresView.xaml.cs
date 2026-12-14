@@ -143,7 +143,8 @@ namespace CintaDeOpciones_Revit._006_PanelWPF_3
                 Puerta = Elegido(CmbPuerta),
                 Ventana = Elegido(CmbVentana),
                 SueloTecho = Elegido(CmbSuelo),
-                Relleno = Elegido(CmbRelleno)
+                Relleno = Elegido(CmbRelleno),
+                AcotarEntreColumnas = ChkAcotarColumnas.IsChecked == true
             };
 
             MostrarEstado("Creando la vivienda...");
@@ -172,7 +173,8 @@ namespace CintaDeOpciones_Revit._006_PanelWPF_3
                 TxtDormitorios, TxtBanos, TxtSuperficie, TxtRelacion, TxtAnchoPasillo, TxtAltura, TxtEspesor, TxtOrigenX, TxtOrigenY,
                 TxtLadoCE, TxtAltoVE, TxtAltoVA, TxtAltoVD, TxtPuertaExt, TxtPuertaInt, TxtPuertaAlto,
                 TxtVentanaAncho, TxtVentanaAlto, TxtVentanaAntepecho, TxtBanoAncho, TxtBanoAlto, TxtBanoAntepecho, TxtAltoAntepecho,
-                TxtSepMaxCE, TxtAreaMaxPano, TxtLargoMinMuro, TxtDensidadMin, TxtRelacionMax, TxtEsbeltezMax
+                TxtSepMaxCE, TxtAreaMaxPano, TxtLargoMinMuro, TxtDensidadMin, TxtRelacionMax, TxtEsbeltezMax,
+                TxtMinDormitorio, TxtMinBano, TxtMinCocina, TxtMinEstar, TxtSepMinCE
             };
             foreach (WpfTextBox campo in campos)
                 if (!ValidacionCampos.Comprobar(campo))
@@ -182,6 +184,7 @@ namespace CintaDeOpciones_Revit._006_PanelWPF_3
             {
                 Dormitorios = (int)Math.Round(Leer(TxtDormitorios)),
                 Banos = (int)Math.Round(Leer(TxtBanos)),
+                Distribucion = CmbDistribucion.SelectedIndex == 1 ? DistribucionVivienda.PasilloCentral : DistribucionVivienda.CompactaIPV,
                 CocinaSeparada = ChkCocinaSeparada.IsChecked == true,
                 SuperficieM2 = Leer(TxtSuperficie),
                 RelacionLados = Leer(TxtRelacion),
@@ -211,7 +214,13 @@ namespace CintaDeOpciones_Revit._006_PanelWPF_3
                 LargoMinMuroMm = Leer(TxtLargoMinMuro),
                 DensidadMinPct = Leer(TxtDensidadMin),
                 RelacionMaxLados = Leer(TxtRelacionMax),
-                EsbeltezMax = Leer(TxtEsbeltezMax)
+                EsbeltezMax = Leer(TxtEsbeltezMax),
+                MinLibreDormitorioMm = Leer(TxtMinDormitorio),
+                MinLibreBanoMm = Leer(TxtMinBano),
+                MinLibreCocinaMm = Leer(TxtMinCocina),
+                MinLibreEstarMm = Leer(TxtMinEstar),
+                PermitirFormaL = ChkFormaL.IsChecked == true,
+                SeparacionMinCEMm = Leer(TxtSepMinCE)
             };
 
             if (p.Dormitorios < 1 || p.Dormitorios > 6)

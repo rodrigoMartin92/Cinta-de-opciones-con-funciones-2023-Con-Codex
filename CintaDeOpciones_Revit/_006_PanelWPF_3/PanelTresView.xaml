@@ -53,6 +53,12 @@
                                    Text="Vivienda de una planta, rectangular, de mampostería encadenada según INPRES-CIRSOC 103 (zona sísmica 4, San Juan). Zona social (estar y cocina, con la entrada) a un lado; zona privada (dormitorios y baños) al otro, a ambos lados de un pasillo que nace en la zona social. Se crean muros, CE, VE, VA, VD, aberturas, losa y habitaciones. Medidas en mm." />
 
                         <TextBlock Text="Programa" Style="{StaticResource TextoSubseccion}" />
+                        <TextBlock Text="Distribución" Style="{StaticResource TextoEtiqueta}" />
+                        <ComboBox x:Name="CmbDistribucion" Margin="0,0,0,6" SelectedIndex="0"
+                                  ToolTip="Compacta: como los prototipos del IPV San Juan (estar-comedor adelante con la entrada, pasillo corto atrás con dormitorios y baño). Pasillo central: zona social a la izquierda y pasillo largo a la derecha.">
+                            <ComboBoxItem Content="Compacta (prototipos IPV San Juan)" />
+                            <ComboBoxItem Content="Pasillo central" />
+                        </ComboBox>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
@@ -72,11 +78,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Superficie a ejes (m²)" Style="{StaticResource TextoEtiqueta}" />
-                                <TextBox x:Name="TxtSuperficie" Style="{StaticResource CampoPositivo}" Text="70" />
+                                <TextBox x:Name="TxtSuperficie" Style="{StaticResource CampoPositivo}" Text="55" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Relación largo/ancho" Style="{StaticResource TextoEtiqueta}" />
-                                <TextBox x:Name="TxtRelacion" Style="{StaticResource CampoPositivo}" Text="1,6" />
+                                <TextBox x:Name="TxtRelacion" Style="{StaticResource CampoPositivo}" Text="1,3" ToolTip="Solo para la distribución con pasillo central. En la compacta, las medidas salen de los ambientes." />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,0,0,6">
@@ -86,8 +92,40 @@
                             <CheckBox x:Name="ChkCocinaSeparada" Grid.Column="0" VerticalAlignment="Bottom" Margin="0,0,0,6"
                                       Content="Cocina separada del estar" IsChecked="True" />
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Ancho de pasillo (mm)" Style="{StaticResource TextoEtiqueta}" ToolTip="A ejes de muros." />
+                                <TextBlock Text="Ancho de pasillo (mm)" Style="{StaticResource TextoEtiqueta}" ToolTip="A ejes de muros. En la distribución compacta, si el baño va al final del pasillo, el pasillo toma el ancho del baño (mín. 1600 mm)." />
                                 <TextBox x:Name="TxtAnchoPasillo" Style="{StaticResource CampoPositivo}" Text="1100" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox x:Name="ChkFormaL" Margin="0,0,0,6" IsChecked="True"
+                                  Content="Permitir huella en L (compacta)"
+                                  ToolTip="La franja de frente (estar y cocina) y la de fondo (dormitorios y baño) pueden tener distinto largo. Si la diferencia es chica, se emparejan en un rectángulo." />
+
+                        <TextBlock Text="Medidas mínimas libres de ambientes (mm)" Style="{StaticResource TextoSubseccion}"
+                                   ToolTip="Lado menor libre, entre caras de muro. Se respetan al repartir y se verifican." />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Dormitorio" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtMinDormitorio" Style="{StaticResource CampoPositivo}" Text="2500" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Baño" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtMinBano" Style="{StaticResource CampoPositivo}" Text="1250" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Cocina" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtMinCocina" Style="{StaticResource CampoPositivo}" Text="1500" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Estar-comedor" Style="{StaticResource TextoEtiqueta}" />
+                                <TextBox x:Name="TxtMinEstar" Style="{StaticResource CampoPositivo}" Text="3000" />
                             </StackPanel>
                         </Grid>
 
@@ -148,6 +186,9 @@
                                 <TextBox x:Name="TxtAltoVD" Style="{StaticResource CampoPositivo}" Text="200" />
                             </StackPanel>
                         </Grid>
+                        <TextBlock Text="Paño mínimo entre CE" Style="{StaticResource TextoEtiqueta}"
+                                   ToolTip="Si una puerta o ventana dejaría dos CE con menos mampostería que esto entre sus caras, se corre la abertura para usar una CE que ya existe (encuentro de muros u otra abertura)." />
+                        <TextBox x:Name="TxtSepMinCE" Style="{StaticResource CampoPositivo}" Text="700" Margin="0,0,0,6" />
                         <TextBlock Text="Con estas medidas se crean tipos propios (por ejemplo &quot;Columna de encadenado 20 x 20 cm&quot;, &quot;Viga de arriostramiento 20 x 25 cm&quot;). El ancho de las vigas es el espesor del muro."
                                    Style="{StaticResource TextoAyuda}" />
 
@@ -286,6 +327,8 @@
                         <ComboBox x:Name="CmbRelleno" Margin="0,0,0,6" />
                         <TextBlock Text="Losa de techo" Style="{StaticResource TextoEtiqueta}" />
                         <ComboBox x:Name="CmbSuelo" Margin="0,0,0,6" />
+                        <CheckBox x:Name="ChkAcotarColumnas" Margin="0,0,0,6" IsChecked="True"
+                                  Content="Acotar entre columnas en la planta (ambas direcciones)" />
                         <TextBlock Text="De cada familia base se duplica un tipo con la sección del diseño (se reutiliza si ya existe). De puertas y ventanas se crea un tipo por medida (por ejemplo &quot;… 900x2050 (vivienda)&quot;)."
                                    Style="{StaticResource TextoAyuda}" />
 

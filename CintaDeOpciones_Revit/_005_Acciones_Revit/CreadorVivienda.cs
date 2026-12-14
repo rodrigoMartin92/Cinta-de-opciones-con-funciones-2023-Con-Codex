@@ -43,6 +43,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
         public string Ventana;
         public string SueloTecho;
         public string Relleno;     // CrearRelleno = duplicar el tipo de muro como "Relleno liviano - chapa"
+        public bool AcotarEntreColumnas = true; // cadenas de cotas entre CE en la planta del nivel base
     }
 
     /// <summary>
@@ -152,7 +153,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
             double z0 = nivelBase.Elevation;
             double ox = p.OrigenXMm;
             double oy = p.OrigenYMm;
-            int muros = 0, columnas = 0, vigas = 0, aberturas = 0, ambientes = 0;
+            int muros = 0, columnas = 0, vigas = 0, aberturas = 0, ambientes = 0, cotas = 0;
             bool losa = false;
 
             using (Transaction tx = new Transaction(doc, "Crear vivienda de mampostería encadenada"))
@@ -199,8 +200,8 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 List<TramoMuro> tramosCreados = new List<TramoMuro>();
                 foreach (TramoMuro tramo in planta.Tramos)
                 {
-                    if (tramo.Portadora != null
-                        && (tramo.Portadora.Tipo == TipoAbertura.Puerta ? tipoPuerta : tipoVentana) == null)
+                    if (tramo.Portadora != null && (tramo.Portadora.EsVano
+                        || (tramo.Portadora.Tipo == TipoAbertura.Puerta ? tipoPuerta : tipoVentana) == null))
                         continue;
                     if (tramo.Relleno && tipoRelleno == null)
                         continue;
@@ -231,7 +232,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 {
                     FamilySymbol baseTipo = ab.Tipo == TipoAbertura.Puerta ? tipoPuerta : tipoVentana;
                     Wall anfitrion;
-                    if (baseTipo == null || !portadores.TryGetValue(ab, out anfitrion))
+                    if (ab.EsVano || baseTipo == null || !portadores.TryGetValue(ab, out anfitrion))
                         continue;
                     try
                     {
@@ -252,6 +253,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
 
                 // 4. Columnas de encadenado, cortadas por las vigas (las vigas tienen prioridad):
                 //    de la VA a la VE, interrumpidas en cada VD o viga de antepecho que apoya en ellas.
+                List<Element> columnasCreadas = new List<Element>();
                 foreach (TramoColumna t in planta.TramosColumna)
                 {
                     FamilyInstance col = doc.Create.NewFamilyInstance(Pt(t.Punto, ox, oy, z0), tipoColumna, nivelBase, StructuralType.Column);
@@ -261,6 +263,7 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     Parametro(col, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, Ft(t.Tope - p.AlturaMm));
                     Parametro(col, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM, Ft(t.Base));
                     Comentario(col, "CE", t.Partes > 1 ? "CE-" + t.Numero + "/" + t.Parte : "CE-" + t.Numero);
+                    columnasCreadas.Add(col);
                     columnas++;
                 }
 
@@ -292,16 +295,12 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                 {
                     try
                     {
-                        double m = p.EspesorMuroMm / 2.0;
-                        PuntoPlano[] esquinas =
-                        {
-                            new PuntoPlano(-m, -m), new PuntoPlano(planta.Largo + m, -m),
-                            new PuntoPlano(planta.Largo + m, planta.Ancho + m), new PuntoPlano(-m, planta.Ancho + m)
-                        };
+                        // Contorno a cara exterior de muros (rectángulo o en L).
+                        List<PuntoPlano> esquinas = DisenoVivienda.ContornoExterior(planta);
                         CurveLoop contorno = new CurveLoop();
-                        for (int i = 0; i < 4; i++)
+                        for (int i = 0; i < esquinas.Count; i++)
                             contorno.Append(Line.CreateBound(Pt(esquinas[i], ox, oy, nivelTecho.Elevation),
-                                Pt(esquinas[(i + 1) % 4], ox, oy, nivelTecho.Elevation)));
+                                Pt(esquinas[(i + 1) % esquinas.Count], ox, oy, nivelTecho.Elevation)));
                         Floor suelo = Floor.Create(doc, new List<CurveLoop> { contorno }, tipoSuelo.Id, nivelTecho.Id);
                         Parametro(suelo, BuiltInParameter.FLOOR_PARAM_IS_STRUCTURAL, 1);
                         Comentario(suelo, "Losa de techo (diafragma)", null);
@@ -378,11 +377,29 @@ namespace CintaDeOpciones_Revit._005_Acciones_Revit
                     }
                 }
 
+                // 9. Cadenas de cotas entre columnas, en las dos direcciones, en la planta del nivel base.
+                if (tipos.AcotarEntreColumnas && planta0 != null)
+                {
+                    try
+                    {
+                        doc.Regenerate();
+                        List<string> erroresCotas = new List<string>();
+                        cotas = AcotadorColumnasAutomatico.CrearCadenasEntreColumnas(doc, planta0, columnasCreadas, erroresCotas);
+                        foreach (string e in erroresCotas)
+                            avisos.Add("Cotas: " + e);
+                    }
+                    catch (Exception ex)
+                    {
+                        avisos.Add("Cotas entre columnas: no se pudieron crear (" + ex.Message + ").");
+                    }
+                }
+
                 tx.Commit();
             }
 
             string resumen = "Vivienda creada: " + muros + " trozos de muro, " + planta.Columnas.Count + " CE (" + columnas + " trozos), " + vigas + " vigas (VE, VA, VD y antepechos), "
-                + aberturas + " aberturas, " + ambientes + " habitaciones" + (losa ? ", losa de techo." : ".");
+                + aberturas + " aberturas, " + ambientes + " habitaciones" + (losa ? ", losa de techo" : "")
+                + (cotas > 0 ? ", " + cotas + " cadenas de cotas." : ".");
 
             TaskDialog cartel = new TaskDialog("Generador de edificio - Vivienda")
             {
